@@ -528,7 +528,7 @@ void CPlayBoardView::OnMessageSelectBoardObjectList(SelectBoardObjListEvent& eve
 
 void CPlayBoardView::OnMessageWindowState(WinStateEvent& event)
 {
-    CArchive& ar = event.GetArchive();
+    CB::Archive& ar = event.GetArchive();
     if (ar.IsStoring())
     {
         ar << static_cast<uint16_t>(m_nZoom);

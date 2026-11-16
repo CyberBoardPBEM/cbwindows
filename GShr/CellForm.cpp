@@ -363,7 +363,7 @@ void CCellForm::Clear()
     m_pMask = wxBitmap();
 }
 
-void CCellForm::Serialize(CArchive& ar)
+void CCellForm::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

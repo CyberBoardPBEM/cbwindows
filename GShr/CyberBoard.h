@@ -452,7 +452,13 @@ static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::MODERN) ==
 static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::SCRIPT) == FF_SCRIPT);
 static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::DECORATIVE) == FF_DECORATIVE);
 
+namespace CB
+{
+    class Archive;
+}
+
 // ensure MFC classes are no longer used
+#define CArchive ***poison***
 #define CBitmap ***poison***
 #define CBrush ***poison***
 #define CComboBox ***poison***
@@ -1344,8 +1350,8 @@ namespace CB
         string& operator+=(char c) { wxstr.reset(); stdwide.reset(); cp1252 += c; return *this; }
         string& operator+=(wchar_t c) { return *this += CB::string(std::wstring_view(&c, size_t(1))); }
 
-        void Serialize(CArchive& ar) const;
-        void Serialize(CArchive& ar);
+        void Serialize(CB::Archive& ar) const;
+        void Serialize(CB::Archive& ar);
 
     private:
         std::string cp1252;
@@ -1377,12 +1383,67 @@ namespace CB
     inline string operator+(string lhs, char rhs) { return lhs += string(size_t(1), rhs); }
     // not impl yet
     inline string operator+(string lhs, wchar_t rhs) = delete;
-    inline CArchive& operator<<(CArchive& ar, const string& s) { s.Serialize(ar); return ar; }
-    inline CArchive& operator>>(CArchive& ar, string& s) { s.Serialize(ar); return ar; }
+    inline CB::Archive& operator<<(CB::Archive& ar, const string& s) { s.Serialize(ar); return ar; }
+    inline CB::Archive& operator>>(CB::Archive& ar, string& s) { s.Serialize(ar); return ar; }
 
     using regex = std::basic_regex<string::value_type>;
     using cmatch = std::match_results<const string::value_type*>;
 }
+
+/////////////////////////////////////////////////////////////////////////////
+
+namespace CB
+{
+#pragma push_macro("CArchive")
+#undef CArchive
+    class Archive
+    {
+    public:
+        enum {
+            store = CArchive::store,
+            load = CArchive::load,
+            bNoFlushOnDelete = CArchive::bNoFlushOnDelete,
+        };
+
+        Archive(CFile* pFile, unsigned nMode);
+
+        CFile* GetFile() const;
+        bool IsStoring() const;
+        bool IsLoading() const { return !IsStoring(); }
+
+        size_t Read(void* lpBuf, size_t nMax);
+        void EnsureRead(void* lpBuf, size_t nCount);
+        void Write(const void* lpBuf, size_t nMax);
+        void Flush();
+        void Close();
+
+        Archive& operator<<(bool v);
+        Archive& operator>>(bool& v);
+        Archive& operator<<(unsigned char v);
+        Archive& operator>>(unsigned char& v);
+        Archive& operator<<(int16_t v);
+        Archive& operator>>(int16_t& v);
+        Archive& operator<<(uint16_t v);
+        Archive& operator>>(uint16_t& v);
+        Archive& operator<<(int32_t v);
+        Archive& operator>>(int32_t& v);
+        Archive& operator<<(uint32_t v);
+        Archive& operator>>(uint32_t& v);
+        Archive& operator<<(int64_t v);
+        Archive& operator>>(int64_t& v);
+        Archive& operator<<(uint64_t v);
+        Archive& operator>>(uint64_t& v);
+
+    private:
+        CArchive mfcArchive;
+    public:
+        decltype(mfcArchive.m_bForceFlat)& m_bForceFlat = mfcArchive.m_bForceFlat;
+        decltype(mfcArchive.m_pDocument)& m_pDocument = mfcArchive.m_pDocument;
+    };
+#pragma pop_macro("CArchive")
+}
+
+/////////////////////////////////////////////////////////////////////////////
 
 template<typename CharT>
 struct std::formatter<CB::string, CharT> : private std::formatter<std::basic_string<CharT>, CharT>
@@ -1895,7 +1956,7 @@ public:
         m_nTblSize = nNewSize;
     }
 
-    void Serialize(CArchive& ar)
+    void Serialize(CB::Archive& ar)
     {
         /* m_nTblSize is serialized in key format to match
             file v3.90, and size will become new key whenever
@@ -2019,7 +2080,7 @@ public:
         }
     }
 
-    void Serialize(CArchive& ar)
+    void Serialize(CB::Archive& ar)
     {
         /* m_nTblSize is serialized in key format to match
             file v3.90, and size will become new key whenever
@@ -2064,7 +2125,7 @@ template<typename KEY, typename ELEMENT,
         bool saveInGPlay,
         size_t (*calcAllocSize)(size_t uiDesired, size_t uiBaseSize, size_t uiExtendSize),
         bool triviallyCopyable>
-CArchive& operator<<(CArchive& ar, const XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
+CB::Archive& operator<<(CB::Archive& ar, const XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
 {
     if (!ar.IsStoring())
     {
@@ -2079,7 +2140,7 @@ template<typename KEY, typename ELEMENT,
         bool saveInGPlay,
         size_t(*calcAllocSize)(size_t uiDesired, size_t uiBaseSize, size_t uiExtendSize),
         bool triviallyCopyable>
-CArchive& operator>>(CArchive& ar, XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
+CB::Archive& operator>>(CB::Archive& ar, XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
 {
     if (ar.IsStoring())
     {

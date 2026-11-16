@@ -50,7 +50,7 @@ public:
     BOOL CompareState(const CGamDoc& doc) const;
     // ------- //
     void Clear();
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation
 protected:

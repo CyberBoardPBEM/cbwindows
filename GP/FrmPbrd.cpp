@@ -362,7 +362,7 @@ CPlayBoardPanel::CPlayBoardPanel(wxWindow& parent,
 
 void CPlayBoardPanel::OnMessageWindowStateMfc(WinStateEvent& event)
 {
-    CArchive& ar = event.GetArchive();
+    CB::Archive& ar = event.GetArchive();
 
     int nRowCount;
     int nColCount;
@@ -587,7 +587,7 @@ void CPlayBoardPanel::OnMessageWindowStateMfc(WinStateEvent& event)
 
 void CPlayBoardPanel::OnMessageWindowStateWx(WinStateEvent& event)
 {
-    CArchive& ar = event.GetArchive();
+    CB::Archive& ar = event.GetArchive();
     wxASSERT(CB::GetFeatures(ar).Check(ftrAuiLayout));
 
     if (ar.IsStoring())
@@ -679,7 +679,7 @@ void CPlayBoardPanel::OnMessageWindowStateWx(WinStateEvent& event)
 
 void CPlayBoardPanel::OnMessageWindowState(WinStateEvent& event)
 {
-    CArchive& ar = event.GetArchive();
+    CB::Archive& ar = event.GetArchive();
     if (!CB::GetFeatures(ar).Check(ftrAuiLayout))
     {
         OnMessageWindowStateMfc(event);

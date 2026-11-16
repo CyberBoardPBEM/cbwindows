@@ -99,7 +99,7 @@ public:
     void Restore(CGamDoc& pDoc, const CTraySet& pTbl);
     BOOL Compare(const CTraySet& pYGrp) const;
 
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation
 protected:
@@ -156,8 +156,8 @@ public:
     void Restore(CGamDoc& pDoc, const CTrayManager& pMgr);
     BOOL Compare(const CTrayManager& pYMgr) const;
 
-    void Serialize(CArchive& ar);
-    void SerializeTraySets(CArchive& ar);
+    void Serialize(CB::Archive& ar);
+    void SerializeTraySets(CB::Archive& ar);
 
 // Implementation
 protected:

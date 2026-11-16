@@ -297,7 +297,7 @@ void CMarkerPalette::SelectMarker(MarkID mid)
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CMarkerPalette::Serialize(CArchive& ar)
+void CMarkerPalette::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

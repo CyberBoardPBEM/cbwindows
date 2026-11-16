@@ -80,7 +80,7 @@ void CTileSet::AddTileID(TileID tid, size_t nPos /* = Invalid_v<size_t> */)
     }
 }
 
-void CTileSet::Serialize(CArchive& ar)
+void CTileSet::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

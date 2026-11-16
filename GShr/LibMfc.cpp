@@ -234,7 +234,7 @@ CB::string AfxFormatString1(UINT nIDS, const CB::string& lpsz1)
 /* CB::string will be replacing CString,
     so use (ANSI) CString file format */
 namespace {
-    void WriteStringLength(CArchive& ar, size_t size)
+    void WriteStringLength(CB::Archive& ar, size_t size)
     {
         if (size < size_t(0xff))
         {
@@ -262,7 +262,7 @@ namespace {
         ar << uint64_t(size);
     }
 
-    size_t ReadStringLength(CArchive& ar)
+    size_t ReadStringLength(CB::Archive& ar)
     {
         {
             uint8_t len8;
@@ -302,7 +302,7 @@ namespace {
     }
 }
 
-void CB::string::Serialize(CArchive& ar) const
+void CB::string::Serialize(CB::Archive& ar) const
 {
 #if 0
     CString cs = cp1252.c_str();
@@ -313,7 +313,7 @@ void CB::string::Serialize(CArchive& ar) const
 #endif
 }
 
-void CB::string::Serialize(CArchive& ar)
+void CB::string::Serialize(CB::Archive& ar)
 {
     wxstr.reset();
     stdwide.reset();
@@ -328,7 +328,7 @@ void CB::string::Serialize(CArchive& ar)
         AfxThrowArchiveException(CArchiveException::genericException);
     }
     cp1252.resize(size);
-    UINT rc = ar.Read(&cp1252[0], value_preserving_cast<UINT>(size));
+    size_t rc = ar.Read(&cp1252[0], size);
     if (rc != size)
     {
         AfxThrowArchiveException(CArchiveException::genericException);
@@ -1754,3 +1754,142 @@ namespace {
     } setGetTypeName;
 }
 #endif
+
+namespace CB
+{
+    Archive::Archive(CFile* pFile, unsigned nMode) :
+        mfcArchive(pFile, nMode)
+    {
+    }
+
+    CFile* Archive::GetFile() const
+    {
+        return mfcArchive.GetFile();
+    }
+
+    bool Archive::IsStoring() const
+    {
+        return mfcArchive.IsStoring();
+    }
+
+    size_t Archive::Read(void* lpBuf, size_t nMax)
+    {
+        return mfcArchive.Read(lpBuf, value_preserving_cast<UINT>(nMax));
+    }
+
+    void Archive::EnsureRead(void* lpBuf, size_t nCount)
+    {
+        mfcArchive.EnsureRead(lpBuf, value_preserving_cast<UINT>(nCount));
+    }
+
+    void Archive::Write(const void* lpBuf, size_t nMax)
+    {
+        mfcArchive.Write(lpBuf, value_preserving_cast<UINT>(nMax));
+    }
+
+    void Archive::Flush()
+    {
+        mfcArchive.Flush();
+    }
+
+    void Archive::Close()
+    {
+        mfcArchive.Close();
+    }
+
+    Archive& Archive::operator<<(bool v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(bool& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+
+    Archive& Archive::operator<<(unsigned char v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(unsigned char& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+
+    Archive& Archive::operator<<(int16_t v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(int16_t& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+
+    Archive& Archive::operator<<(uint16_t v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(uint16_t& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+
+    Archive& Archive::operator<<(int32_t v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(int32_t& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+
+    Archive& Archive::operator<<(uint32_t v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(uint32_t& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+
+    Archive& Archive::operator<<(int64_t v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(int64_t& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+
+    Archive& Archive::operator<<(uint64_t v)
+    {
+        mfcArchive << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(uint64_t& v)
+    {
+        mfcArchive >> v;
+        return *this;
+    }
+}

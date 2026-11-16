@@ -83,7 +83,7 @@ public:
     void SetEmpty() { m_tids.clear(); m_flags = 0; }
     BOOL IsEmpty() const { return m_tids.empty(); }
     // ---------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
     TileID GetFrontTID() const;
     void SetFrontTID(TileID tid);
     const std::vector<TileID>& GetTIDs() const { return m_tids; }
@@ -117,7 +117,7 @@ public:
     void AddPieceID(PieceID pid, size_t nPos = Invalid_v<size_t>);
     void RemovePieceID(PieceID pid);
     // ---------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 // Implementation
 protected:
     CB::string m_strName;
@@ -181,8 +181,8 @@ public:
 private:
     bool Needs100SidePieces() const;
 public:
-    void Serialize(CArchive& ar);
-    void SerializePieceSets(CArchive& ar);
+    void Serialize(CB::Archive& ar);
+    void SerializePieceSets(CB::Archive& ar);
 // Implementation
 protected:
     XxxxIDTable<PieceID, PieceDef,

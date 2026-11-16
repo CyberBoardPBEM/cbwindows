@@ -69,7 +69,7 @@ public:
 
     virtual BOOL ValidatePieces(const CGamDoc& pDoc) const /* override */ { return TRUE; }
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     class BoardCmp
     {
     public:
@@ -114,7 +114,7 @@ public:
 
     virtual BOOL ValidatePieces(const CGamDoc& pDoc) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -144,7 +144,7 @@ public:
 
     virtual BOOL ValidatePieces(const CGamDoc& pDoc) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
     virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
@@ -177,7 +177,7 @@ public:
 
     virtual BOOL ValidatePieces(const CGamDoc& pDoc) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -209,7 +209,7 @@ public:
 
     virtual BOOL ValidatePieces(const CGamDoc& pDoc) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -236,7 +236,7 @@ public:
 
     virtual BOOL ValidatePieces(const CGamDoc& pDoc) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -262,7 +262,7 @@ public:
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 //  virtual void DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -289,7 +289,7 @@ public:
     virtual void DoMoveSetup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -318,7 +318,7 @@ public:
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 //  virtual void DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -345,7 +345,7 @@ public:
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 //  virtual void DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -372,7 +372,7 @@ public:
     virtual void DoMoveSetup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -408,7 +408,7 @@ public:
 
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
     virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
@@ -433,7 +433,7 @@ public:
     virtual void DoMoveSetup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
     virtual void DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -458,7 +458,7 @@ public:
 
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
     virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
@@ -480,7 +480,7 @@ public:
 
     virtual void DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const override;
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -519,7 +519,7 @@ public:
 
     BOOL IsGroupBegin() const { return m_bGroupBegin; }
 
-    virtual void Serialize(CArchive& ar);
+    virtual void Serialize(CB::Archive& ar);
     /* provide visual feedback for only the first move in a
         block of moves involving the same hidden board(s) */
     virtual void SerializeHiddenByPrivate(CGamDoc& doc,
@@ -618,8 +618,8 @@ public:
         { return *front(); }
 
     void Clear();
-    void Store(CArchive& ar) const;
-    void Load(CArchive& ar);
+    void Store(CB::Archive& ar) const;
+    void Load(CB::Archive& ar);
 
 #ifdef _DEBUG
     void DumpToTextFile(const CGamDoc& pDoc, CFile& file);

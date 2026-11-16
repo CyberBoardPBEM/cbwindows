@@ -446,7 +446,7 @@ void CBoard::ForceObjectsOntoBoard()
 #endif  // !GPLAY
 // ----------------------------------------------------- //
 
-void CBoard::Serialize(CArchive& ar)
+void CBoard::Serialize(CB::Archive& ar)
 {
     CBoardBase::Serialize(ar);
     if (ar.IsStoring())
@@ -584,7 +584,7 @@ BOOL CBoardBase::IsTileInUse(TileID tid) const
 }
 #endif // !GPLAY
 // ----------------------------------------------------- //
-void CBoardBase::Serialize(CArchive& ar)
+void CBoardBase::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -754,7 +754,7 @@ BoardID CBoardManager::IssueSerialNumber()
     return retval;
 }
 
-void CBoardManager::Serialize(CArchive& ar)
+void CBoardManager::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

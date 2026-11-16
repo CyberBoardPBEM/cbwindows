@@ -150,7 +150,7 @@ public:
     virtual BOOL Compare(const CDrawObj& pObj) const /* override */ { AfxThrowInvalidArgException(); }
 #endif
     // ------- //
-    virtual void Serialize(CArchive& ar) /* override */;
+    virtual void Serialize(CB::Archive& ar) /* override */;
 
 // Implementation - methods
 protected:
@@ -171,7 +171,7 @@ protected:
 
 // Implementation - vars
 protected:
-    DWORD   m_dwDObjFlags;      // OR'ed values from enum DrawObjFlags
+    uint32_t m_dwDObjFlags;      // OR'ed values from enum DrawObjFlags
 
     // Class variables (may be used to during draw of various offspring
     // class objects)
@@ -252,8 +252,8 @@ public:
         return !operator==(rhs);
     }
 
-    void Serialize(CArchive& ar) const;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar) const;
+    void Serialize(CB::Archive& ar);
 
 private:
     /* N.B.:  currently only 4 bits (values 0 - 15) available!
@@ -359,13 +359,13 @@ public:
     }
 };
 
-inline CArchive& operator<<(CArchive& ar, const ObjectID32& oid)
+inline CB::Archive& operator<<(CB::Archive& ar, const ObjectID32& oid)
 {
     oid.Serialize(ar);
     return ar;
 }
 
-inline CArchive& operator>>(CArchive& ar, ObjectID32& oid)
+inline CB::Archive& operator>>(CB::Archive& ar, ObjectID32& oid)
 {
     oid.Serialize(ar);
     return ar;
@@ -411,8 +411,8 @@ public:
         return !operator==(rhs);
     }
 
-    void Serialize(CArchive& ar) const;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar) const;
+    void Serialize(CB::Archive& ar);
 
 private:
     /* N.B.:  currently only 4 bits (values 0 - 15) available!
@@ -561,13 +561,13 @@ private:
     formatter<PieceID32, CharT> fmtPID;
 };
 
-inline CArchive& operator<<(CArchive& ar, const ObjectID64& oid)
+inline CB::Archive& operator<<(CB::Archive& ar, const ObjectID64& oid)
 {
     oid.Serialize(ar);
     return ar;
 }
 
-inline CArchive& operator>>(CArchive& ar, ObjectID64& oid)
+inline CB::Archive& operator>>(CB::Archive& ar, ObjectID64& oid)
 {
     oid.Serialize(ar);
     return ar;
@@ -640,7 +640,7 @@ public:
     }
 #endif
 
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 // Implementation
 protected:
     virtual UINT GetLineWidth() const override { return m_nLineWidth; }
@@ -721,7 +721,7 @@ public:
     virtual OwnerPtr Clone(CGamDoc* pDoc) const override;
     virtual BOOL Compare(const CDrawObj& pObj) const override;
 #endif
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 
 protected:
     void CopyAttributes (const CLine& source);            //DFM19991214
@@ -776,7 +776,7 @@ public:
     // ------- //
     virtual OwnerPtr Clone() const override;
 
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 // Implementation
 protected:
     void ComputeExtent();
@@ -830,7 +830,7 @@ public:
 
     void CopyAttributes(const CText& source);
 
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 
 private:
     int m_geoRot = 0;
@@ -872,7 +872,7 @@ public:
 
     void CopyAttributes(const CBitmapImage& source);
 
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 
 protected:
     void SynchronizeExtentRect(wxSize sizeWorld, wxSize sizeView);
@@ -920,7 +920,7 @@ public:
 
     void CopyAttributes(const CTileImage& source);
 
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 };
 
 /////////////////////////////////////////////////////////////////////////
@@ -969,7 +969,7 @@ public:
     // ------- //
     virtual OwnerPtr Clone(CGamDoc* pDoc) const override;
     virtual BOOL Compare(const CDrawObj& pObj) const override;
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 
 private:
     wxPoint m_center;
@@ -993,7 +993,7 @@ public:
     // ------ //
     virtual OwnerPtr Clone(CGamDoc* pDoc) const override;
     virtual BOOL Compare(const CDrawObj& pObj) const override;
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 };
 
 ///////////////////////////////////////////////////////////////////////
@@ -1037,7 +1037,7 @@ public:
     // ------- //
     virtual OwnerPtr Clone(CGamDoc* pDoc) const override;
     virtual BOOL Compare(const CDrawObj& pObj) const override;
-    virtual void Serialize(CArchive& ar) override;
+    virtual void Serialize(CB::Archive& ar) override;
 };
 
 #endif  // GPLAY
@@ -1133,7 +1133,7 @@ public:
     void ForceIntoZone(const wxRect& pRctZone);
 #endif
     // -------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 };
 
 #endif

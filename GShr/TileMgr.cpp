@@ -1,6 +1,6 @@
 // TileMgr.cpp
 //
-// Copyright (c) 1994-2024 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -327,13 +327,13 @@ void CTileManager::AdjustTileLoc(TileLoc& pLoc, size_t nSht, int yLoc, int cy)
 
 ///////////////////////////////////////////////////////////////////////
 
-void CTileManager::CopyTileImagesToArchive(CArchive& ar,
+void CTileManager::CopyTileImagesToArchive(CB::Archive& ar,
     const std::vector<TileID>& tidsList)
 {
 #ifndef GPLAY
     wxASSERT(ar.IsStoring());
-    ar << value_preserving_cast<DWORD>(tidsList.size());
-    for (size_t i = 0; i < tidsList.size(); i++)
+    ar << value_preserving_cast<uint32_t>(tidsList.size());
+    for (size_t i = size_t(0); i < tidsList.size(); i++)
     {
         CTile   tileFull;
         CTile   tileHalf;
@@ -361,7 +361,7 @@ void CTileManager::CopyTileImagesToArchive(CArchive& ar,
 }
 
 // Optionally fills the list with the TileID's of the created tiles.
-void CTileManager::CreateTilesFromTileImageArchive(CArchive& ar,
+void CTileManager::CreateTilesFromTileImageArchive(CB::Archive& ar,
     size_t nTSet, std::vector<TileID>* pTidTbl /* = NULL */, size_t nPos /* = Invalid_v<size_t> */)
 {
 #ifndef GPLAY
@@ -406,7 +406,7 @@ void CTileManager::CreateTilesFromTileImageArchive(CArchive& ar,
 
 ///////////////////////////////////////////////////////////////////////
 
-void CTileManager::Serialize(CArchive& ar)
+void CTileManager::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -457,7 +457,7 @@ void CTileManager::Serialize(CArchive& ar)
     SerializeTileSheets(ar);
 }
 
-void CTileManager::SerializeTileSets(CArchive& ar)
+void CTileManager::SerializeTileSets(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -493,7 +493,7 @@ void CTileManager::SerializeTileSets(CArchive& ar)
     }
 }
 
-void CTileManager::SerializeTileSheets(CArchive& ar)
+void CTileManager::SerializeTileSheets(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -810,7 +810,7 @@ TileID CTileManager::Get(TileID tid, Rotation90 rot)
 
 ////////////////////////////////////////////////////////////////////
 
-void TileDef::Serialize(CArchive& ar)
+void TileDef::Serialize(CB::Archive& ar)
 {
     m_tileFull.Serialize(ar);
     m_tileHalf.Serialize(ar);
@@ -822,7 +822,7 @@ void TileDef::Serialize(CArchive& ar)
     }
 }
 
-void TileLoc::Serialize(CArchive& ar)
+void TileLoc::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

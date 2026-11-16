@@ -183,7 +183,7 @@ void CTinyBoardView::OnUpdate(wxView* sender, const CGamDocHint& hint)
 
 void CTinyBoardView::OnMessageWindowState(WinStateEvent& event)
 {
-    CArchive& ar = event.GetArchive();
+    CB::Archive& ar = event.GetArchive();
     if (ar.IsStoring())
     {
         wxPoint pnt = GetViewStart();

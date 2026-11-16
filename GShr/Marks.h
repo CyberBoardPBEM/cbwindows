@@ -67,7 +67,7 @@ struct MarkDef
     void SetEmpty() { m_tid = nullTid; m_flags = 0; }
     BOOL IsEmpty() { return m_tid == nullTid; }
     // ---------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -114,7 +114,7 @@ public:
     void GetRandomSelection(size_t nCount, std::vector<MarkID>& tblIDs, CGamDoc* pDoc);
 #endif
 
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation
 protected:
@@ -182,8 +182,8 @@ public:
     {
         return m_pMarkTbl.GetSize() >= size_t(0xFFFF);
     }
-    void Serialize(CArchive& ar);
-    void SerializeMarkSets(CArchive& ar);
+    void Serialize(CB::Archive& ar);
+    void SerializeMarkSets(CB::Archive& ar);
 
 // Implementation
 protected:

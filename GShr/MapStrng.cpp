@@ -62,7 +62,7 @@ namespace {
     } gameElementCheck;
 }
 
-void GameElement32::Serialize(CArchive& ar) const
+void GameElement32::Serialize(CB::Archive& ar) const
 {
     static_assert(sizeof(std::remove_reference_t<decltype(*this)>) == sizeof(u.buf), "size mismatch");
     static_assert(alignof(std::remove_reference_t<decltype(*this)>) == alignof(decltype(u.buf)), "align mismatch");
@@ -89,7 +89,7 @@ void GameElement32::Serialize(CArchive& ar) const
     }
 }
 
-void GameElement32::Serialize(CArchive& ar)
+void GameElement32::Serialize(CB::Archive& ar)
 {
     static_assert(sizeof(std::remove_reference_t<decltype(*this)>) == sizeof(u.buf), "size mismatch");
     static_assert(alignof(std::remove_reference_t<decltype(*this)>) == alignof(decltype(u.buf)), "align mismatch");
@@ -153,7 +153,7 @@ ObjectID32 GetObjectIDFromElementLegacyCheck(GameElementLegacyCheck elem)
 #endif
 #endif
 
-void GameElement64::Serialize(CArchive& ar) const
+void GameElement64::Serialize(CB::Archive& ar) const
 {
     static_assert(sizeof(std::remove_reference_t<decltype(*this)>) == sizeof(u.buf), "size mismatch");
     static_assert(alignof(std::remove_reference_t<decltype(*this)>) == alignof(decltype(u.buf)), "align mismatch");
@@ -184,7 +184,7 @@ void GameElement64::Serialize(CArchive& ar) const
     }
 }
 
-void GameElement64::Serialize(CArchive& ar)
+void GameElement64::Serialize(CB::Archive& ar)
 {
     static_assert(sizeof(std::remove_reference_t<decltype(*this)>) == sizeof(u.buf), "size mismatch");
     static_assert(alignof(std::remove_reference_t<decltype(*this)>) == alignof(decltype(u.buf)), "align mismatch");

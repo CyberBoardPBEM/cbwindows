@@ -149,7 +149,7 @@ void CTraySet::PropagateOwnerMaskToAllPieces(CGamDoc* pDoc)
     }
 }
 
-void CTraySet::Serialize(CArchive& ar)
+void CTraySet::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -337,7 +337,7 @@ BOOL CTrayManager::Compare(const CTrayManager& pYMgr) const
     return TRUE;
 }
 
-void CTrayManager::Serialize(CArchive& ar)
+void CTrayManager::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -357,7 +357,7 @@ void CTrayManager::Serialize(CArchive& ar)
     SerializeTraySets(ar);
 }
 
-void CTrayManager::SerializeTraySets(CArchive& ar)
+void CTrayManager::SerializeTraySets(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

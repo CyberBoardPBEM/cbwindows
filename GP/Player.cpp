@@ -61,7 +61,7 @@ PlayerId CPlayerManager::GetPlayerNumFromMask(PlayerMask dwMask)
     return INVALID_PLAYER;
 }
 
-void CPlayerManager::Serialize(CArchive& ar)
+void CPlayerManager::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -104,7 +104,7 @@ void CPlayerManager::Serialize(CArchive& ar)
 
 /////////////////////////////////////////////////////////////////////////////
 
-void Player::Serialize(CArchive& ar)
+void Player::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

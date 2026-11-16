@@ -1,6 +1,6 @@
 // Marks.cpp
 //
-// Copyright (c) 1994-2020 By Dale L. Larson, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -200,7 +200,7 @@ void CMarkManager::RemoveMarkIDFromMarkSets(MarkID mid)
     ASSERT(FALSE);
 }
 
-void CMarkManager::Serialize(CArchive& ar)
+void CMarkManager::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -228,6 +228,10 @@ void CMarkManager::Serialize(CArchive& ar)
         SerializeMarkSets(ar);
     else
     {
+#if 1
+        // I don't understand how this is supposed to work
+        AfxThrowNotSupportedException();
+#else
         /* N.B.:  https://docs.microsoft.com/en-us/cpp/mfc/reference/cptrarray-class?view=msvc-160
                     says CPtrArray can't be serialized */
         ASSERT(!"untested code");
@@ -252,10 +256,11 @@ void CMarkManager::Serialize(CArchive& ar)
                 delete pSet;
             }
         }
+#endif
     }
 }
 
-void CMarkManager::SerializeMarkSets(CArchive& ar)
+void CMarkManager::SerializeMarkSets(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -343,7 +348,7 @@ void CMarkSet::GetRandomSelection(size_t nCount, std::vector<MarkID>& tblIDs, CG
 }
 #endif
 
-void CMarkSet::Serialize(CArchive& ar)
+void CMarkSet::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -370,7 +375,7 @@ void CMarkSet::Serialize(CArchive& ar)
 
 ///////////////////////////////////////////////////////////////////////
 
-void MarkDef::Serialize(CArchive& ar)
+void MarkDef::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

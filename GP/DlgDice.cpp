@@ -33,7 +33,7 @@
 static char THIS_FILE[] = __FILE__;
 #endif
 
-CArchive& operator<<(CArchive& ar, const CRollState& rs)
+CB::Archive& operator<<(CB::Archive& ar, const CRollState& rs)
 {
     switch (SCHEMA_ROLLSTATE)
     {
@@ -58,7 +58,7 @@ CArchive& operator<<(CArchive& ar, const CRollState& rs)
     return ar;
 }
 
-CArchive& operator>>(CArchive& ar, CRollState& rs)
+CB::Archive& operator>>(CB::Archive& ar, CRollState& rs)
 {
     uint8_t schema, size;
     ar >> schema;

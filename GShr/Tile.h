@@ -1,6 +1,6 @@
 // Tile.h
 //
-// Copyright (c) 1994-2023 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -87,7 +87,7 @@ struct TileLoc
     bool IsEmpty() const { return m_nSheet == noSheet; }
     void SetEmpty() { m_nSheet = noSheet; m_nOffset = 0;  } // (clear offset too)
 
-    void Serialize(CArchive& archive);
+    void Serialize(CB::Archive& archive);
 };
 
 struct TileDef
@@ -99,7 +99,7 @@ struct TileDef
     bool IsEmpty() const { return m_tileFull.IsEmpty(); }
     void SetEmpty() { m_tileFull.SetEmpty(); m_tileHalf.SetEmpty(); m_tileSmall = *wxBLACK; }
 
-    void Serialize(CArchive& archive);
+    void Serialize(CB::Archive& archive);
 };
 
 ////////////////////////////////////////////////////////////////////
@@ -132,7 +132,7 @@ public:
     void UpdateTile(const wxBitmap& pBMap, int yLoc);
     wxBitmap CreateBitmapOfTile(int yLoc) const;
     // ---------- //
-    void Serialize(CArchive& archive);
+    void Serialize(CB::Archive& archive);
 
 // Friendly Access...
 protected:
@@ -179,7 +179,7 @@ public:
     void RemoveTileID(TileID tid);
     size_t FindTileID(TileID tid) const;
 
-    void Serialize(CArchive& archive);
+    void Serialize(CB::Archive& archive);
 
 // Implementation
 protected:
@@ -251,17 +251,17 @@ public:
     void DeleteTileSet(size_t nTSet);
 
     // ---------- //
-    void CopyTileImagesToArchive(CArchive& ar, const std::vector<TileID>& tidsList);
-    void CreateTilesFromTileImageArchive(CArchive& ar, size_t nTSet,
+    void CopyTileImagesToArchive(CB::Archive& ar, const std::vector<TileID>& tidsList);
+    void CreateTilesFromTileImageArchive(CB::Archive& ar, size_t nTSet,
             std::vector<TileID>* pTidTbl  = NULL, size_t nPos = Invalid_v<size_t>);
     // ---------- //
     bool Needs32BitIDs() const
     {
         return m_pTileTbl.GetSize() >= size_t(0xFFFF);
     }
-    void Serialize(CArchive& archive);
-    void SerializeTileSets(CArchive& ar);
-    void SerializeTileSheets(CArchive& ar);
+    void Serialize(CB::Archive& archive);
+    void SerializeTileSets(CB::Archive& ar);
+    void SerializeTileSheets(CB::Archive& ar);
 
     // TOOL CODE //
     bool PruneTilesOnSheet255();

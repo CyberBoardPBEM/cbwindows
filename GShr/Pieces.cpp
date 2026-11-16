@@ -1,6 +1,6 @@
 // Pieces.cpp
 //
-// Copyright (c) 1994-2023 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -98,7 +98,7 @@ namespace {
         }
 
         void SetEmpty() { m_tidFront = m_tidBack = nullTid; m_flags = 0; }
-        void Serialize(CArchive& ar)
+        void Serialize(CB::Archive& ar)
         {
             if (ar.IsStoring())
             {
@@ -280,7 +280,7 @@ bool CPieceManager::Needs100SidePieces() const
     return false;
 }
 
-void CPieceManager::Serialize(CArchive& ar)
+void CPieceManager::Serialize(CB::Archive& ar)
 {
     typedef XxxxIDTable<PieceID, PieceDef_v310,
                         pieceTblBaseSize, pieceTblIncrSize,
@@ -343,7 +343,7 @@ void CPieceManager::Serialize(CArchive& ar)
     SerializePieceSets(ar);
 }
 
-void CPieceManager::SerializePieceSets(CArchive& ar)
+void CPieceManager::SerializePieceSets(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -415,7 +415,7 @@ void CPieceSet::AddPieceID(PieceID pid, size_t nPos /* = Invalid_v<size_t> */)
     }
 }
 
-void CPieceSet::Serialize(CArchive& ar)
+void CPieceSet::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -431,7 +431,7 @@ void CPieceSet::Serialize(CArchive& ar)
 
 ///////////////////////////////////////////////////////////////////////
 
-void PieceDef::Serialize(CArchive& ar)
+void PieceDef::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

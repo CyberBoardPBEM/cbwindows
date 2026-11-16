@@ -61,9 +61,9 @@ int             CGameBox::c_gbxFileVersion = 0;
 
 CGameBox::CGameBox()
 {
-    m_dwMajorRevs = 0;
-    m_dwMinorRevs = 0;
-    m_nBitsPerPixel = 0;
+    m_dwMajorRevs = uint32_t(0);
+    m_dwMinorRevs = uint32_t(0);
+    m_nBitsPerPixel = uint32_t(0);
 }
 
 //////////////////////////////////////////////////////////////////
@@ -80,7 +80,7 @@ BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& st
         return FALSE;
     }
 
-    CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
+    CB::Archive ar(&file, CB::Archive::load | CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = pDoc;
     ar.m_bForceFlat = FALSE;
 

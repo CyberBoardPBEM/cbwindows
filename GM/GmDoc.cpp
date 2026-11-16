@@ -1,6 +1,6 @@
 // GmDoc.cpp : implementation of the CGamDoc class
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -127,8 +127,8 @@ CGamDoc::CGamDoc() :
     m_pTMgr = NULL;
     m_pPMgr = NULL;
     m_pMMgr = NULL;
-    m_dwMajorRevs = 0;
-    m_dwMinorRevs = 0;
+    m_dwMajorRevs = uint32_t(0);
+    m_dwMinorRevs = uint32_t(0);
     m_nBitsPerPixel = 0;
     m_bStickyDrawTools = FALSE;
 
@@ -366,12 +366,12 @@ CGamDoc::~CGamDoc()
 // behaviour.
 bool CGamDoc::DoSaveDocument(const wxString& file)
 {
-    return mfcDoc->CDocument::OnSaveDocument(file);
+    return mfcDoc->OnSaveDocument(file);
 }
 
 bool CGamDoc::DoOpenDocument(const wxString& file)
 {
-    return mfcDoc->CDocument::OnOpenDocument(file);
+    return mfcDoc->OnOpenDocument(file);
 }
 
 ///////////////////////////////////////////////////////////////////////
@@ -624,7 +624,7 @@ TileID CGamDoc::CreateTileFromDib(const CDib& pDib, size_t nTSet)
 ///////////////////////////////////////////////////////////////////////
 // CGamDoc serialization
 
-void CGamDoc::Serialize(CArchive& ar)
+void CGamDoc::Serialize(CB::Archive& ar)
 {
     ar.m_pDocument = &*mfcDoc;
     if (ar.IsStoring())
@@ -1091,4 +1091,121 @@ void CGamDoc::OnUpdateEnable(wxUpdateUIEvent& pCmdUI)
 void CGamDoc::OnExportGamebox(wxCommandEvent& /*event*/)
 {
     //TBD??? Formally used as experimental XML exporter.
+}
+
+// copied from MFC source, but changed to use CB::Archive
+// TODO:  replace this
+#define DELETE_EXCEPTION(e) do { if(e) { e->Delete(); } } while (0)
+BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
+{
+#ifdef _DEBUG
+    if (IsModified())
+        TRACE(traceAppMsg, 0, "Warning: OnOpenDocument replaces an unsaved document.\n");
+#endif
+
+    ENSURE(lpszPathName);
+
+    CFileException* pfe = new CFileException;
+    CFile* pFile = GetFile(lpszPathName,
+        CFile::modeRead|CFile::shareDenyWrite, pfe);
+    if (pFile == NULL)
+    {
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, pfe,
+                FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
+        }
+        END_TRY
+        DELETE_EXCEPTION(pfe);
+        return FALSE;
+    }
+
+    DELETE_EXCEPTION(pfe);
+
+    DeleteContents();
+    SetModifiedFlag();  // dirty during de-serialize
+
+    CB::Archive loadArchive(pFile, CB::Archive::load | CB::Archive::bNoFlushOnDelete);
+    loadArchive.m_pDocument = this;
+    loadArchive.m_bForceFlat = FALSE;
+    TRY
+    {
+        CWaitCursor wait;
+        if (pFile->GetLength() != 0)
+            wxDoc->Serialize(loadArchive);     // load me
+        loadArchive.Close();
+        ReleaseFile(pFile, FALSE);
+    }
+    CATCH_ALL(e)
+    {
+        ReleaseFile(pFile, TRUE);
+        DeleteContents();   // remove failed contents
+
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, e,
+                FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
+        }
+        END_TRY
+        DELETE_EXCEPTION(e);
+        return FALSE;
+    }
+    END_CATCH_ALL
+
+    SetModifiedFlag(FALSE);     // start off with unmodified
+
+    return TRUE;
+}
+
+BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
+{
+    ENSURE(lpszPathName);
+
+    CFileException *pfe = new CFileException;
+    CFile* pFile = NULL;
+    pFile = GetFile(lpszPathName, CFile::modeCreate |
+        CFile::modeReadWrite | CFile::shareExclusive, pfe);
+
+    if (pFile == NULL)
+    {
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, pfe,
+                TRUE, AFX_IDP_INVALID_FILENAME);
+        }
+        END_TRY
+        DELETE_EXCEPTION(pfe);
+        return FALSE;
+    }
+
+    DELETE_EXCEPTION(pfe);
+
+    CB::Archive saveArchive(pFile, CB::Archive::store | CB::Archive::bNoFlushOnDelete);
+    saveArchive.m_pDocument = this;
+    saveArchive.m_bForceFlat = FALSE;
+    TRY
+    {
+        CWaitCursor wait;
+        wxDoc->Serialize(saveArchive);     // save me
+        saveArchive.Close();
+        ReleaseFile(pFile, FALSE);
+    }
+    CATCH_ALL(e)
+    {
+        ReleaseFile(pFile, TRUE);
+
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, e,
+                TRUE, AFX_IDP_FAILED_TO_SAVE_DOC);
+        }
+        END_TRY
+        DELETE_EXCEPTION(e);
+        return FALSE;
+    }
+    END_CATCH_ALL
+
+    SetModifiedFlag(FALSE);     // back to unmodified
+
+    return TRUE;        // success
 }
