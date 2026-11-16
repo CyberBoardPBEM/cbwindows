@@ -184,7 +184,7 @@ BOOL CWinStateManager::RestoreWindowState(wxFrame& pWnd, CWinStateElement& pWse)
     try
     {
         CMemFile file(reinterpret_cast<BYTE*>(pWse.m_pWinStateBfr.data()), value_preserving_cast<unsigned>(pWse.m_pWinStateBfr.size()));
-        CArchive ar(&file, CArchive::load);
+        CB::Archive ar(&file, CB::Archive::load);
         SetFileFeaturesGuard setFileFeaturesGuard(ar, fileFeatures);
         WinStateEvent event(pWnd, ar, true);
         bOK = pWnd.ProcessWindowEvent(event) &&
@@ -245,7 +245,7 @@ std::vector<RefPtr<wxFrame>> CWinStateManager::GetDocumentFrameList()
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CWinStateManager::Serialize(CArchive& ar)
+void CWinStateManager::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -393,7 +393,7 @@ CWinStateManager::CWinStateElement::CWinStateElement()
     m_boardID = nullBid;
 }
 
-void CWinStateManager::CWinStateElement::Serialize(CArchive& ar)
+void CWinStateManager::CWinStateElement::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -447,7 +447,7 @@ CWinPlacement::CWinPlacement()
     length = sizeof(WINDOWPLACEMENT);
 }
 
-CArchive& AFXAPI operator<<(CArchive& ar, const CWinPlacement& wndPlace)
+CB::Archive& AFXAPI operator<<(CB::Archive& ar, const CWinPlacement& wndPlace)
 {
 //    ar << (DWORD)wndPlace.length;
     ar << value_preserving_cast<uint32_t>(wndPlace.flags);
@@ -464,7 +464,7 @@ CArchive& AFXAPI operator<<(CArchive& ar, const CWinPlacement& wndPlace)
     return ar;
 }
 
-CArchive& AFXAPI operator>>(CArchive& ar, CWinPlacement& wndPlace)
+CB::Archive& AFXAPI operator>>(CB::Archive& ar, CWinPlacement& wndPlace)
 {
     uint32_t dwTmp;
 //    ar >> dwTmp; wndPlace.length = (UINT)dwTmp;
@@ -491,7 +491,7 @@ CWinStateManager::Serializer::Serializer(const Features& ftrs, wxAuiManager& mgr
 {
 }
 
-void CWinStateManager::Serializer::Store(CArchive& ar) const
+void CWinStateManager::Serializer::Store(CB::Archive& ar) const
 {
     wxASSERT(!geometry.empty());
     ar << geometry;
@@ -500,7 +500,7 @@ void CWinStateManager::Serializer::Store(CArchive& ar) const
     ar << paneLayoutInfos;
 }
 
-void CWinStateManager::Serializer::Load(CArchive& ar)
+void CWinStateManager::Serializer::Load(CB::Archive& ar)
 {
     wxASSERT(geometry.empty());
     ar >> geometry;
@@ -589,7 +589,7 @@ std::vector<wxAuiPaneLayoutInfo> CWinStateManager::Serializer::LoadPanes()
     return retval;
 }
 
-CArchive& operator<<(CArchive& ar, const wxAuiDockLayoutInfo& dock)
+CB::Archive& operator<<(CB::Archive& ar, const wxAuiDockLayoutInfo& dock)
 {
     return ar   << value_preserving_cast<int32_t>(dock.dock_direction)
                 << value_preserving_cast<int32_t>(dock.dock_layer)
@@ -599,7 +599,7 @@ CArchive& operator<<(CArchive& ar, const wxAuiDockLayoutInfo& dock)
                 << value_preserving_cast<int32_t>(dock.dock_size);
 }
 
-CArchive& operator>>(CArchive& ar, wxAuiDockLayoutInfo& dock)
+CB::Archive& operator>>(CB::Archive& ar, wxAuiDockLayoutInfo& dock)
 {
     int32_t temp;
     ar >> temp;
@@ -617,7 +617,7 @@ CArchive& operator>>(CArchive& ar, wxAuiDockLayoutInfo& dock)
     return ar;
 }
 
-CArchive& operator<<(CArchive& ar, const wxAuiPaneLayoutInfo& dock)
+CB::Archive& operator<<(CB::Archive& ar, const wxAuiPaneLayoutInfo& dock)
 {
     return ar   << static_cast<const wxAuiDockLayoutInfo&>(dock)
                 << CB::string(dock.name)
@@ -631,7 +631,7 @@ CArchive& operator<<(CArchive& ar, const wxAuiPaneLayoutInfo& dock)
 /* KLUDGE:  wxAuiPaneLayoutInfo has no default ctor
 CArchive& operator>>(CArchive& ar, wxAuiPaneLayoutInfo& dock);
 */
-wxAuiPaneLayoutInfo ReadwxAuiPaneLayoutInfo(CArchive& ar)
+wxAuiPaneLayoutInfo ReadwxAuiPaneLayoutInfo(CB::Archive& ar)
 {
     wxAuiDockLayoutInfo temp1;
     ar >> temp1;

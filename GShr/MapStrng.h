@@ -1,6 +1,6 @@
 // MapStrng.h
 //
-// Copyright (c) 1994-2023 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -168,8 +168,8 @@ public:
     }
 #endif
 
-    void Serialize(CArchive& ar) const;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar) const;
+    void Serialize(CB::Archive& ar);
 
     UINT Hash() const
     {
@@ -301,13 +301,13 @@ public:
     }
 };
 
-inline CArchive& operator<<(CArchive& ar, const GameElement32& ge)
+inline CB::Archive& operator<<(CB::Archive& ar, const GameElement32& ge)
 {
     ge.Serialize(ar);
     return ar;
 }
 
-inline CArchive& operator>>(CArchive& ar, GameElement32& ge)
+inline CB::Archive& operator>>(CB::Archive& ar, GameElement32& ge)
 {
     ge.Serialize(ar);
     return ar;
@@ -543,8 +543,8 @@ public:
     }
 #endif
 
-    void Serialize(CArchive& ar) const;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar) const;
+    void Serialize(CB::Archive& ar);
 
     UINT Hash() const
     {
@@ -715,13 +715,13 @@ private:
 #endif
 };
 
-inline CArchive& operator<<(CArchive& ar, const GameElement64& ge)
+inline CB::Archive& operator<<(CB::Archive& ar, const GameElement64& ge)
 {
     ge.Serialize(ar);
     return ar;
 }
 
-inline CArchive& operator>>(CArchive& ar, GameElement64& ge)
+inline CB::Archive& operator>>(CB::Archive& ar, GameElement64& ge)
 {
     ge.Serialize(ar);
     return ar;
@@ -807,7 +807,7 @@ public:
         static_assert(std::is_same_v<KEY, GameElement32> || std::is_same_v<KEY, GameElement64>, "invalid key type");
     }
 
-    void Serialize(CArchive& ar)
+    void Serialize(CB::Archive& ar)
     {
         if (ar.IsStoring())
         {

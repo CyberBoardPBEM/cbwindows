@@ -54,7 +54,7 @@ public:
     size_t GetCol() const { return m_col; }
 
 public:
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
     CB::string GetCellNumberStr(const CBoardManager& brdMgr,
                                 size_t row, size_t col) const;
 
@@ -94,7 +94,7 @@ public:
     size_t  AddElement(BoardID nBoardSerialNum, Rotation90 rot);
 
     bool NeedsGeoRotate() const;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
     CB::string GetCellNumberStr(wxPoint pnt, TileScale eScale) const;
 

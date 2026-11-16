@@ -88,7 +88,7 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
         AfxMessageBox(strErr, MB_OK | MB_ICONEXCLAMATION);
         return;
     }
-    CArchive ar(&file, CArchive::store | CArchive::bNoFlushOnDelete);
+    CB::Archive ar(&file, CB::Archive::store | CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
@@ -163,7 +163,7 @@ void CGamDoc::SaveRecordedMoves()
                         wxOK | wxICON_EXCLAMATION);
         return;
     }
-    CArchive ar(&file, CArchive::store | CArchive::bNoFlushOnDelete);
+    CB::Archive ar(&file, CB::Archive::store | CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 

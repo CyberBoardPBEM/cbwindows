@@ -83,9 +83,9 @@ public:
 // Vars...
 public:
     WORD            m_nBitsPerPixel;// Geometry of bitmaps (4bpp or 8bpp)
-    DWORD           m_dwMajorRevs;  // Major revisions (stuff was deleted)
-    DWORD           m_dwMinorRevs;  // Minor revisions (stuff was added)
-    DWORD           m_dwGameID;     // Unique ID for this game box
+    uint32_t        m_dwMajorRevs;  // Major revisions (stuff was deleted)
+    uint32_t        m_dwMinorRevs;  // Minor revisions (stuff was added)
+    uint32_t        m_dwGameID;     // Unique ID for this game box
 
     CGameElementStringMap m_mapStrings; // Mapping of pieces and markers to strings.
 

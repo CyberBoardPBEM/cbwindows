@@ -1,6 +1,6 @@
 // VwPrjgbx.cpp : implementation file
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -876,17 +876,17 @@ void CGbxProjView::OnEditCopy(wxCommandEvent& /*event*/)
     TRY
     {
         CMemFile file;
-        CArchive ar(&file, CArchive::store);
+        CB::Archive ar(&file, CB::Archive::store);
         pTMgr.CopyTileImagesToArchive(ar, tidtbl);
         ar.Close();
 
         CMemFile file2;
-        CArchive ar2(&file2, CArchive::store);
+        CB::Archive ar2(&file2, CB::Archive::store);
         ar2 << tidtbl;
         ar2.Close();
 
         CMemFile file3;
-        CArchive ar3(&file3, CArchive::store);
+        CB::Archive ar3(&file3, CB::Archive::store);
         ar3 << value_preserving_cast<uintptr_t>(pDoc.GetGameBoxID());
         ar3 << value_preserving_cast<uintptr_t>(wxGetProcessId());// To distinguish between same GBox in other files
         ar3.Close();
@@ -960,7 +960,7 @@ void CGbxProjView::OnEditPaste(wxCommandEvent& event)
             file.Attach(static_cast<BYTE*>(tiles.GetData()), value_preserving_cast<UINT>(tiles.GetDataSize()));
             lockClipbd.Unlock();
 
-            CArchive ar(&file, CArchive::load);
+            CB::Archive ar(&file, CB::Archive::load);
             int nCurSel = m_listTiles->GetTopSelectedItem();
             size_t nCurSel2 = nCurSel == wxNOT_FOUND ? Invalid_v<size_t> : value_preserving_cast<size_t>(nCurSel);
             pTMgr.CreateTilesFromTileImageArchive(ar, nGrp, &tidtbl, nCurSel2);
@@ -1024,7 +1024,7 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
                 file.Attach(static_cast<BYTE*>(tids.GetData()), value_preserving_cast<UINT>(tids.GetDataSize()));
                 lockClipbd.Unlock();
 
-                CArchive ar(&file, CArchive::load);
+                CB::Archive ar(&file, CB::Archive::load);
                 std::vector<TileID> tidtbl;
                 ar >> tidtbl;
                 ar.Close();
@@ -1123,7 +1123,7 @@ void CGbxProjView::OnProjectSaveTileFile(wxCommandEvent& /*event*/)
                         wxICON_EXCLAMATION);
             return;
         }
-        CArchive ar(&file, CArchive::store);
+        CB::Archive ar(&file, CB::Archive::store);
         ar.Write(FILEGTLSIGNATURE, 4);
         // TODO:  if new format ever needed, use Features
         ar << (WORD)NumVersion(fileGtlVerMajor, fileGtlVerMinor);
@@ -1182,7 +1182,7 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
     wxBusyCursor busyCursor;
     TRY
     {
-        CArchive ar(&file, CArchive::load);
+        CB::Archive ar(&file, CB::Archive::load);
         BYTE chSig[4];
         if (ar.Read(chSig, 4) != 4)
             AfxThrowMemoryException();

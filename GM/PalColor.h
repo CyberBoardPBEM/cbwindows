@@ -121,7 +121,7 @@ public:
 
     // Custom color opaque manipulation methods
     static std::vector<wxColour> CustomColorsAllocate();
-    static void CustomColorsSerialize(CArchive& ar, std::vector<wxColour>& pCustColors);
+    static void CustomColorsSerialize(CB::Archive& ar, std::vector<wxColour>& pCustColors);
     static void CustomColorsClear(std::vector<wxColour>& pCustColors);
 
 // Implementation

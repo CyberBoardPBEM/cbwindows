@@ -619,10 +619,10 @@ public:
     void OnFileClose() { CDocument::OnFileClose(); }    // Expose protected
 #endif
 
-    void SerializeScenario(CArchive& ar);
-    void SerializeGame(CArchive& ar);
-    void SerializeMoveSet(CArchive& ar, CHistRecord*& pHist);
-    void SerializeScenarioOrGame(CArchive& ar, uint64_t& offsetOffsetFeatureTable);
+    void SerializeScenario(CB::Archive& ar);
+    void SerializeGame(CB::Archive& ar);
+    void SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist);
+    void SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFeatureTable);
 #if 0
     void SerializeCurrentGameData(CFile* pFile, long lOffset, BOOL bSaving);
     long SerializeMovesToFile(CFile* pFile, long lOffset, CMoveList* pLst);
@@ -631,8 +631,8 @@ public:
     void LoadGameBoxFileForSerialize();
     void LoadAndActivateMoveFile(const CB::string& pszPathName);
     BOOL LoadAndActivateHistory(size_t nHistRec);
-    BOOL LoadVintageHistoryMoveLists(CArchive& ar);
-    BOOL LoadVintageHistoryRecord(CArchive& ar, CHistRecord& pHist);
+    BOOL LoadVintageHistoryMoveLists(CB::Archive& ar);
+    BOOL LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist);
 
     // Other doc level doc changes...
     void DoScenarioProperties() { OnEditScenarioProperties(); }
@@ -669,19 +669,19 @@ public:
     BOOL        m_bScenario;    // TRUE if this doc is a scenario
 
     // These are used to match a Game or Scenario to a GameBox
-    DWORD       m_dwMajorRevs;  // GameBox Major revision number
-    DWORD       m_dwMinorRevs;  // GameBox Minor revisions number
-    DWORD       m_dwGBoxID;     // Required Game box signature
+    uint32_t    m_dwMajorRevs;  // GameBox Major revision number
+    uint32_t    m_dwMinorRevs;  // GameBox Minor revisions number
+    uint32_t    m_dwGBoxID;     // Required Game box signature
     CB::string  m_strGBoxFile;  // Probable Game box filename
     // The scenario ID is used to relate games to move files. All players
     // MUST start play with the same scenario file!
-    DWORD       m_dwScenarioID; // Scenario ID (ramdomly gened at new)
+    uint32_t    m_dwScenarioID; // Scenario ID (ramdomly gened at new)
     CB::string  m_strScnAuthor; // Scenario author
     CB::string  m_strScnTitle;  // Scenario title
     CB::string  m_strScnDescr;  // Scenario description
     OwnerOrNullPtr<CPlayerManager> m_pPlayerMgr;// Pointer to player manager (if has player accounts)
     PlayerMask  m_dwCurrentPlayer;// Mask for game file's player
-    DWORD       m_dwPlayerHash; // MS 32 bits of MD5 hash of m_wCurrentPlayer ..
+    uint32_t    m_dwPlayerHash; // MS 32 bits of MD5 hash of m_wCurrentPlayer ..
                                 // .. and player file description text. Used as ..
                                 // .. a tamper check.
     CB::string  m_strPlayerFileDescr; // Description of who owns file and other stuff..
@@ -783,7 +783,7 @@ public:
     bool OnCloseDocument() override;
 #endif
     // Serialization support...
-    void Serialize(CArchive& ar);   // Overridden for document I/O
+    void Serialize(CB::Archive& ar);   // Overridden for document I/O
 #ifdef _DEBUG
     void AssertValid() const;
     void Dump(CDumpContext& dc) const;
@@ -960,8 +960,6 @@ public:
     void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
         CObject* pHint = NULL) { wxASSERT(!"Do not use!  (use CGamDoc)"); }
 
-    virtual void Serialize(CArchive& ar) override   // overridden for document i/o
-        { wxDoc->Serialize(ar); }
 #ifdef _DEBUG
     virtual void AssertValid() const override
         { wxDoc->AssertValid(); }
@@ -976,8 +974,8 @@ public:
 
 protected:
     BOOL OnNewDocument() override { return wxDoc->OnNewDocument(); }
-    BOOL OnOpenDocument(LPCTSTR lpszPathName) override { return wxDoc->OnOpenDocument(lpszPathName); }
-    BOOL OnSaveDocument(LPCTSTR pszPathName) override { return wxDoc->OnSaveDocument(pszPathName); }
+    BOOL OnOpenDocument(LPCTSTR lpszPathName) override;
+    BOOL OnSaveDocument(LPCTSTR pszPathName) override;
     void DeleteContents() override { CB_VERIFY(wxDoc->DeleteContents()); }
 
 private:

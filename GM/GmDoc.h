@@ -1,6 +1,6 @@
 // GmDoc.h : interface of the CGamDoc class
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -315,9 +315,9 @@ protected:
     WORD            m_wReserved3;   // For future need (set to 0)
     WORD            m_wReserved4;   // For future need (set to 0)
     WORD            m_nBitsPerPixel;// Geometry of bitmaps (4bpp or 8bpp)
-    DWORD           m_dwMajorRevs;  // Major revisions (stuff was deleted)
-    DWORD           m_dwMinorRevs;  // Minor revisions (stuff was added)
-    DWORD           m_dwGameID;     // Unique autogened signature for gamebox
+    uint32_t        m_dwMajorRevs;  // Major revisions (stuff was deleted)
+    uint32_t        m_dwMinorRevs;  // Minor revisions (stuff was added)
+    uint32_t        m_dwGameID;     // Unique autogened signature for gamebox
     CB::string      m_strAuthor;    // Game box author (<= 32 chars)
     CB::string      m_strTitle;     // Game box tile (<= 64 chars)
     CB::string      m_strDescr;     // Game box description (<= 64 chars)
@@ -345,7 +345,7 @@ protected:
 
 public:
     ~CGamDoc() override;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 #ifdef _DEBUG
     void AssertValid() const;
     void Dump(CDumpContext& dc) const;
@@ -410,8 +410,6 @@ public:
     void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
         CObject* pHint = NULL) { wxASSERT(!"Do not use!  (use CGamDoc)"); }
 
-    virtual void Serialize(CArchive& ar) override   // overridden for document i/o
-        { wxDoc->Serialize(ar); }
 #ifdef _DEBUG
     virtual void AssertValid() const override
         { wxDoc->AssertValid(); }
@@ -422,10 +420,8 @@ public:
 protected:
     virtual BOOL OnNewDocument() override
         { return wxDoc->OnNewDocument(); }
-    virtual BOOL OnOpenDocument(LPCTSTR lpszPathName) override
-        { return wxDoc->OnOpenDocument(lpszPathName); }
-    virtual BOOL OnSaveDocument(LPCTSTR pszPathName) override
-        { return wxDoc->OnSaveDocument(pszPathName); }
+    virtual BOOL OnOpenDocument(LPCTSTR lpszPathName) override;
+    virtual BOOL OnSaveDocument(LPCTSTR pszPathName) override;
     virtual void DeleteContents() override
         { CB_VERIFY(wxDoc->DeleteContents()); }
 

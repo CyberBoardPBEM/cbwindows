@@ -534,7 +534,7 @@ BOOL CPieceTable::Compare(const CPieceTable& pTbl) const
 
 ///////////////////////////////////////////////////////////////////////
 
-void CPieceTable::Serialize(CArchive& ar)
+void CPieceTable::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -588,7 +588,7 @@ void CPieceTable::Serialize(CArchive& ar)
 
 ///////////////////////////////////////////////////////////////////////
 
-void Piece::Serialize(CArchive& ar)
+void Piece::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

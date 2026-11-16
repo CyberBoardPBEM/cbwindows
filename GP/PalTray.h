@@ -66,7 +66,7 @@ public:
     void ShowTrayIndex(size_t nGroup, size_t nPos);
 
     void UpdatePaletteContents(const CTraySet* pTray = NULL);
-    void Serialize(CArchive &ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation - vars
 protected:

@@ -135,7 +135,7 @@ public:
     bool Compare(const CPlayBoard& pBrd) const;
     // ------- //
     bool NeedsGeoRotate() const;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
     CB::string GetCellNumberStr(wxPoint pnt, TileScale eScale) const;
 
@@ -280,7 +280,7 @@ public:
     void Restore(CGamDoc& pDoc, const CPBoardManager& pMgr);
     bool Compare(const CPBoardManager& pMgr) const;
     // ------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation - methods
 protected:

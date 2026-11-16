@@ -97,7 +97,7 @@ Game file format for versions 2.90 and greater:
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::Serialize(CArchive& ar)
+void CGamDoc::Serialize(CB::Archive& ar)
 {
     ar.m_pDocument = *this;
     if (IsScenario())
@@ -123,7 +123,7 @@ void CGamDoc::Dump(CDumpContext& dc) const
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::SerializeMoveSet(CArchive& ar, CHistRecord*& pHist)
+void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
 {
     if (ar.IsStoring())
     {
@@ -293,7 +293,7 @@ void CGamDoc::SerializeMoveSet(CArchive& ar, CHistRecord*& pHist)
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::SerializeGame(CArchive& ar)
+void CGamDoc::SerializeGame(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -419,7 +419,7 @@ void CGamDoc::SerializeGame(CArchive& ar)
         else
         {
             m_dwCurrentPlayer = OWNER_MASK_SPECTATOR;
-            m_dwPlayerHash = 0;
+            m_dwPlayerHash = uint32_t(0);
             m_strPlayerFileDescr.clear();
         }
 
@@ -555,7 +555,7 @@ void CGamDoc::SerializeGame(CArchive& ar)
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::SerializeScenario(CArchive& ar)
+void CGamDoc::SerializeScenario(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -610,7 +610,7 @@ void CGamDoc::SerializeScenario(CArchive& ar)
 
 /////////////////////////////////////////////////////////////////////////////
 // File signature already processed
-void CGamDoc::SerializeScenarioOrGame(CArchive& ar, uint64_t& offsetOffsetFeatureTable)
+void CGamDoc::SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFeatureTable)
 {
     if (ar.IsStoring())
     {

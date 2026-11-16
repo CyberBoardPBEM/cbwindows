@@ -96,8 +96,8 @@ inline uint32_t UPGRADE_OWNER_MASK(uint16_t wOldMask)
     return dwNewMask;
 }
 
-void WriteArchivePoints(CArchive& ar, const std::vector<wxPoint>& pPnts);
-void ReadArchivePoints(CArchive& ar, std::vector<wxPoint>& pPnts);
+void WriteArchivePoints(CB::Archive& ar, const std::vector<wxPoint>& pPnts);
+void ReadArchivePoints(CB::Archive& ar, std::vector<wxPoint>& pPnts);
 
 #endif
 

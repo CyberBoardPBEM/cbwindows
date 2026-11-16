@@ -63,7 +63,7 @@ public:
 
     void SelectMarker(MarkID mid);
 
-    void Serialize(CArchive &ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation
 protected:

@@ -44,7 +44,7 @@ CGeoBoardElement::CGeoBoardElement(size_t row, size_t col,
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGeoBoardElement::Serialize(CArchive& ar)
+void CGeoBoardElement::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -827,7 +827,7 @@ OwnerPtr<CBoard> CBoard::Clone(CGamDoc& doc, Rotation90 r) const
     CGamDoc::SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
 
     CMemFile file;
-    CArchive arSave(&file, CArchive::store);
+    CB::Archive arSave(&file, CB::Archive::store);
     arSave.m_pDocument = doc;
     SetFileFeaturesGuard setFileFeaturesGuard(arSave, GetCBFeatures());
     // save should not modify src, so should be safe
@@ -835,7 +835,7 @@ OwnerPtr<CBoard> CBoard::Clone(CGamDoc& doc, Rotation90 r) const
     arSave.Close();
 
     file.SeekToBegin();
-    CArchive arRestore(&file, CArchive::load);
+    CB::Archive arRestore(&file, CB::Archive::load);
     arRestore.m_pDocument = doc;
     OwnerPtr<CBoard> pNewBoard = MakeOwner<CBoard>();
     pNewBoard->Serialize(arRestore);
@@ -1062,7 +1062,7 @@ bool CGeomorphicBoard::NeedsGeoRotate() const
     return false;
 }
 
-void CGeomorphicBoard::Serialize(CArchive& ar)
+void CGeomorphicBoard::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

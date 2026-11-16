@@ -115,8 +115,8 @@ namespace {
 
         std::vector<std::byte> buf;
 
-        friend CArchive& ::WriteRGB565Zlib(CArchive& ar, const CDib& dib);
-        friend CArchive& ::ReadRGB565Zlib(CArchive& ar, CDib& dib);
+        friend CB::Archive& ::WriteRGB565Zlib(CB::Archive& ar, const CDib& dib);
+        friend CB::Archive& ::ReadRGB565Zlib(CB::Archive& ar, CDib& dib);
     };
 }
 
@@ -444,7 +444,7 @@ CDib::operator wxBitmap() const
 
 ///////////////////////////////////////////////////////////////
 
-CArchive& AFXAPI operator<<(CArchive& ar, const CDib& dib)
+CB::Archive& AFXAPI operator<<(CB::Archive& ar, const CDib& dib)
 {
     // GPLAY uses this when READing a geoboard
     if (CB::GetFeatures(ar).Check(ftrImgBMPZlib))
@@ -457,7 +457,7 @@ CArchive& AFXAPI operator<<(CArchive& ar, const CDib& dib)
     }
 }
 
-CArchive& WriteRGB565Zlib(CArchive& ar, const CDib& dib)
+CB::Archive& WriteRGB565Zlib(CB::Archive& ar, const CDib& dib)
 {
     /* TODO:  Are bmps >= 2g possible?  If so, and we support
                 them, then file format must change */
@@ -504,11 +504,11 @@ CArchive& WriteRGB565Zlib(CArchive& ar, const CDib& dib)
         }
     }
     else
-        ar << (DWORD)0;
+        ar << uint32_t(0);
     return ar;
 }
 
-CArchive& WriteImgBMPZlib(CArchive& ar, const CDib& dib)
+CB::Archive& WriteImgBMPZlib(CB::Archive& ar, const CDib& dib)
 {
     if (dib.m_wximg.IsOk())
     {
@@ -539,7 +539,7 @@ CArchive& WriteImgBMPZlib(CArchive& ar, const CDib& dib)
     return ar;
 }
 
-CArchive& AFXAPI operator>>(CArchive& ar, CDib& dib)
+CB::Archive& AFXAPI operator>>(CB::Archive& ar, CDib& dib)
 {
     if (CB::GetFeatures(ar).Check(ftrImgBMPZlib))
     {
@@ -551,7 +551,7 @@ CArchive& AFXAPI operator>>(CArchive& ar, CDib& dib)
     }
 }
 
-CArchive& ReadRGB565Zlib(CArchive& ar, CDib& dib)
+CB::Archive& ReadRGB565Zlib(CB::Archive& ar, CDib& dib)
 {
     dib.ClearDib();
     uint32_t dwSize;
@@ -593,7 +593,7 @@ CArchive& ReadRGB565Zlib(CArchive& ar, CDib& dib)
     return ar;
 }
 
-CArchive& ReadImgBMPZlib(CArchive& ar, CDib& dib)
+CB::Archive& ReadImgBMPZlib(CB::Archive& ar, CDib& dib)
 {
     ASSERT(!dib.m_wximg.IsOk());
 
