@@ -147,7 +147,7 @@ void CGamDoc::SaveRecordedMoves()
     CHistRecord* pHist = new CHistRecord;
     pHist->m_strTitle = dlg2.m_strTitle;
     pHist->m_strDescr = dlg2.m_strDesc;
-    pHist->m_timeCreated = CTime::GetCurrentTime();
+    pHist->m_timeCreated = wxDateTime::Now();
     pHist->m_timeAbsorbed = pHist->m_timeCreated;
 
     CFile file;

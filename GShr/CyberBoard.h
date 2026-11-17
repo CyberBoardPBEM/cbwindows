@@ -466,6 +466,7 @@ static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::DECORATIVE
 #define CPoint ***poison***
 #define CRect ***poison***
 #define CSize ***poison***
+#define CTime ***poison***
 #define CWnd ***poison***
 #define HCURSOR ***poison***
 #define HFONT ***poison***

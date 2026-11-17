@@ -28,8 +28,8 @@
 class CHistRecord
 {
 public:
-    CTime   m_timeCreated;          // Time from move file
-    CTime   m_timeAbsorbed;         // Time record entered history
+    wxDateTime m_timeCreated;       // Time from move file
+    wxDateTime m_timeAbsorbed;      // Time record entered history
     CB::string m_strTitle;          // User title of move packet
     CB::string m_strDescr;          // User description of move packet
     OwnerOrNullPtr<CMoveList> m_pMList;            // Move list for this record (>= Ver2.90)

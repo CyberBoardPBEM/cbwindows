@@ -97,9 +97,9 @@ void CHistRecord::Serialize(CArchive& ar)
     {
         if (CB::GetVersion(ar) <= NumVersion(3, 10))
         {
-            __time32_t ttime = static_cast<__time32_t>(m_timeCreated.GetTime());
+            __time32_t ttime = static_cast<__time32_t>(m_timeCreated.GetTicks());
             ar << static_cast<__int32>(ttime);
-            ttime = static_cast<__time32_t>(m_timeAbsorbed.GetTime());
+            ttime = static_cast<__time32_t>(m_timeAbsorbed.GetTicks());
             ar << static_cast<__int32>(ttime);
         }
         else

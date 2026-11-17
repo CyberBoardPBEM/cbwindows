@@ -451,7 +451,7 @@ void CGamDoc::TransferPlaybackToHistoryTable(BOOL bTruncateAtCurrentMove /* = FA
     m_nMoveInterlock--;
     UpdateAllViews(NULL, CGamDocHint(HINT_GAMESTATEUSED));
 
-    m_pPlayHist->m_timeAbsorbed = CTime::GetCurrentTime();
+    m_pPlayHist->m_timeAbsorbed = wxDateTime::Now();
 
     m_pPlayHist->m_pMList = std::move(m_pRcdMoves);        // Take ownership of move list
 
