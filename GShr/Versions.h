@@ -914,6 +914,37 @@ inline CArchive& operator>>(CArchive& ar, wxRect& r)
     return ar;
 }
 
+// match MFC CTime format
+namespace CB { namespace Impl
+{
+    constexpr int32_t invalidDateTime = std::numeric_limits<int32_t>::min() + 10;
+}}
+
+inline CArchive& operator<<(CArchive& ar, const wxDateTime& dt)
+{
+    wxASSERT(CB::GetVersion(ar) > NumVersion(3, 10));
+    ar << CB::Impl::invalidDateTime;
+    ar << dt.GetTicks();
+    return ar;
+}
+
+inline CArchive& operator>>(CArchive& ar, wxDateTime& dt)
+{
+    int32_t time32;
+    ar >> time32;
+    if (time32 == CB::Impl::invalidDateTime)
+    {
+        int64_t time64;
+        ar >> time64;
+        dt.Set(time64);
+    }
+    else
+    {
+        dt.Set(static_cast<int64_t>(time32));
+    }
+    return ar;
+}
+
 template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
                                         std::is_same_v<T, CDWordArray> ||
                                         std::is_same_v<T, CArray<int, int>>, bool> /*= true*/>
