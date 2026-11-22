@@ -89,6 +89,7 @@
 #include <wx/image.h>
 #include <wx/listbox.h>
 #include "wx/menu.h"
+#include "wx/mstream.h"
 #include <wx/msgdlg.h>
 #include <wx/nativewin.h>
 #include <wx/overlay.h>
@@ -109,6 +110,7 @@
 #include <wx/valnum.h>
 #include <wx/valtext.h>
 #include <wx/vlbox.h>
+#include <wx/wfstream.h>
 #include <wx/wupdlock.h>
 #include <wx/xrc/xmlres.h>
 #include <wx/zstream.h>
@@ -1394,6 +1396,37 @@ namespace CB
 
 namespace CB
 {
+    class MirrorFile : public CMirrorFile
+    {
+    public:
+        const CString& GetMirrorPath() const
+        {
+            return m_strMirrorName;
+        }
+    };
+
+    class Document : public CDocument
+    {
+    public:
+        CFile* GetFile(LPCTSTR lpszFileName, UINT nOpenFlags,
+                        CFileException* pError);
+    };
+
+    class TempFFileOutputStream : public wxTempFFileOutputStream
+    {
+    public:
+        TempFFileOutputStream(const wxString& fileName) :
+            wxTempFFileOutputStream(fileName),
+            fileName(fileName)
+        {
+        }
+
+        const wxString& GetFilePath() const { return fileName; }
+
+    private:
+        const wxString fileName;
+    };
+
 #pragma push_macro("CArchive")
 #undef CArchive
     class Archive
@@ -1406,15 +1439,18 @@ namespace CB
         };
 
         Archive(CFile* pFile, unsigned nMode);
+        ~Archive();
 
-        CFile* GetFile() const;
-        bool IsStoring() const;
-        bool IsLoading() const { return !IsStoring(); }
+        wxString GetFilePath() const;
+        bool IsStoring() const { return !IsLoading(); }
+        bool IsLoading() const { return mode & load; }
+
+        uint64_t Tell() const;
+        void Seek(uint64_t pos, wxSeekMode mode);
 
         size_t Read(void* lpBuf, size_t nMax);
         void EnsureRead(void* lpBuf, size_t nCount);
         void Write(const void* lpBuf, size_t nMax);
-        void Flush();
         void Close();
 
         Archive& operator<<(bool v);
@@ -1435,7 +1471,28 @@ namespace CB
         Archive& operator>>(uint64_t& v);
 
     private:
+        const int mode;
         CArchive mfcArchive;
+        union
+        {
+            OwnerOrNullPtr<wxInputStream> wxIStreamImpl;
+            OwnerOrNullPtr<wxOutputStream> wxOStreamImpl;
+        };
+        const wxStreamBase* Stream() const;
+        wxStreamBase* Stream()
+        {
+            return const_cast<wxStreamBase*>(std::as_const(*this).Stream());
+        }
+        const wxInputStream* IStream() const;
+        wxInputStream* IStream()
+        {
+            return const_cast<wxInputStream*>(std::as_const(*this).IStream());
+        }
+        const wxOutputStream* OStream() const;
+        wxOutputStream* OStream()
+        {
+            return const_cast<wxOutputStream*>(std::as_const(*this).OStream());
+        }
     public:
         decltype(mfcArchive.m_bForceFlat)& m_bForceFlat = mfcArchive.m_bForceFlat;
         decltype(mfcArchive.m_pDocument)& m_pDocument = mfcArchive.m_pDocument;
@@ -2991,6 +3048,36 @@ namespace CB
 
     string ToString(const wxWindow& o);
 }
+
+template<typename CharT>
+struct std::formatter<wxStreamError, CharT> : private std::formatter<std::basic_string<CharT>, CharT>
+{
+private:
+    using BASE = formatter<std::basic_string<CharT>, CharT>;
+public:
+    using BASE::parse;
+
+    template<typename FormatContext>
+    FormatContext::iterator format(wxStreamError e, FormatContext& ctx) const
+    {
+        switch (e)
+        {
+        case wxSTREAM_NO_ERROR:
+            return BASE::format("no error"_cbstring, ctx);
+        case wxSTREAM_EOF:
+            return BASE::format("end-of-file"_cbstring, ctx);
+        case wxSTREAM_WRITE_ERROR:
+            return BASE::format("generic write error"_cbstring, ctx);
+        case wxSTREAM_READ_ERROR:
+            return BASE::format("generic read error"_cbstring, ctx);
+        default:
+            wxASSERT(!"illegal value");
+            return std::format_to(ctx.out(),
+                                    "illegal wxStreamError({})",
+                                    static_cast<int>(e));
+        }
+    }
+};
 
 // replacement for wxDC::DrawEllipse()
 namespace CB

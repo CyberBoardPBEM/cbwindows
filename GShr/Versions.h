@@ -967,8 +967,7 @@ inline CB::Archive& operator>>(CB::Archive& ar, T& v)
     size_t actual = ar.Read(v.GetData(), expected);
     if (actual != expected)
     {
-        CFile* file = ar.GetFile();
-        AfxThrowArchiveException(CArchiveException::endOfFile, file ? file->GetFilePath() : nullptr);
+        AfxThrowArchiveException(CArchiveException::endOfFile, ar.GetFilePath());
     }
     return ar;
 }

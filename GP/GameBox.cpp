@@ -107,22 +107,19 @@ BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& st
         {
             try
             {
-                ar.Flush();     // ensure GetPosition() is current
-                uint64_t offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+                uint64_t offsetOffsetFeatureTable = ar.Tell();
                 uint64_t offsetFeatureTable;
                 ar >> offsetFeatureTable;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetFeatureTable), CFile::begin);
+                ar.Seek(offsetFeatureTable, wxFromStart);
                 ar >> fileFeatures;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+                ar.Seek(offsetOffsetFeatureTable, wxFromStart);
                 uint64_t dummy;
                 ar >> dummy;
-                ASSERT(dummy == offsetFeatureTable);
+                wxASSERT(dummy == offsetFeatureTable);
             }
             catch (...)
             {
-                ASSERT(!"exception");
+                wxASSERT(!"exception");
                 // report file too new
                 verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor + 1);
             }
