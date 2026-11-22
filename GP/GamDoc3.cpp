@@ -528,7 +528,7 @@ void CGamDoc::SerializeGame(CArchive& ar)
         // many nasty side effects as the file format evolved.
         if (CGamDoc::GetLoadingVersion() < NumVersion(2, 90) && m_pHistTbl != NULL)
         {
-            if (!LoadVintageHistoryMoveLists(*ar.GetFile()))
+            if (!LoadVintageHistoryMoveLists(ar))
             {
                  AfxThrowArchiveException(CArchiveException::genericException);
             }

@@ -288,15 +288,14 @@ BOOL CGamDoc::LoadAndActivateHistory(size_t nHistRec)
 
 /////////////////////////////////////////////////////////////////////////////
 
-BOOL CGamDoc::LoadVintageHistoryMoveLists(CFile& file)
+BOOL CGamDoc::LoadVintageHistoryMoveLists(CArchive& ar)
 {
-    ASSERT(file.m_hFile != NULL);
-    ASSERT(m_pHistTbl != NULL);
+    wxASSERT(m_pHistTbl != NULL);
 
     for (size_t nHistRec = 0; nHistRec < m_pHistTbl->GetNumHistRecords(); nHistRec++)
     {
         CHistRecord& pHist = m_pHistTbl->GetHistRecord(nHistRec);
-        if (!LoadVintageHistoryRecord(file, pHist))
+        if (!LoadVintageHistoryRecord(ar, pHist))
             return FALSE;
     }
     SetLoadingVersion(NumVersion(fileGamVerMajor, fileGamVerMinor));
@@ -305,17 +304,18 @@ BOOL CGamDoc::LoadVintageHistoryMoveLists(CFile& file)
 
 /////////////////////////////////////////////////////////////////////////////
 
-BOOL CGamDoc::LoadVintageHistoryRecord(CFile& file, CHistRecord& pHist)
+BOOL CGamDoc::LoadVintageHistoryRecord(CArchive& ar, CHistRecord& pHist)
 {
-    ASSERT(file.m_hFile != NULL);
-
     TRY
     {
-        ASSERT(pHist.m_dwFilePos > 0);
+        wxASSERT(pHist.m_dwFilePos > 0);
+        /* drop read-buffered data since next read
+            will be at a different file offset */
+        ar.Flush();
+        CFile& file = CheckedDeref(ar.GetFile());
         file.Seek(pHist.m_dwFilePos, CFile::begin);
-        CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
-        ar.m_pDocument = *this;
-        ar.m_bForceFlat = FALSE;
+        wxASSERT(ar.m_pDocument == *this);
+        wxASSERT(!ar.m_bForceFlat);
 
         OwnerPtr<CMoveList> pMoves = MakeOwner<CMoveList>();
 
@@ -334,16 +334,17 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CFile& file, CHistRecord& pHist)
             bTryEarlyVersion = TRUE;
         END_CATCH_ALL
 
-        ar.Close();
         if (bTryEarlyVersion)
         {
+            wxASSERT(!"untested code");
+            /* drop read-buffered data since next read
+                will be at a different file offset */
+            ar.Flush();
             file.Seek(pHist.m_dwFilePos, CFile::begin);
-            CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
-            ar.m_pDocument = *this;
-            ar.m_bForceFlat = FALSE;
+            wxASSERT(ar.m_pDocument == *this);
+            wxASSERT(!ar.m_bForceFlat);
             SetLoadingVersion(NumVersion(0, 57));
             pMoves->Load(ar);
-            ar.Close();
             // A-OK set version to proper value.
             pHist.m_nGamFileVersion = NumVersion(0, 57);
         }
