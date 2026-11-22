@@ -631,8 +631,8 @@ public:
     void LoadGameBoxFileForSerialize();
     void LoadAndActivateMoveFile(const CB::string& pszPathName);
     BOOL LoadAndActivateHistory(size_t nHistRec);
-    BOOL LoadVintageHistoryMoveLists(CFile& file);
-    BOOL LoadVintageHistoryRecord(CFile& file, CHistRecord& pHist);
+    BOOL LoadVintageHistoryMoveLists(CArchive& ar);
+    BOOL LoadVintageHistoryRecord(CArchive& ar, CHistRecord& pHist);
 
     // Other doc level doc changes...
     void DoScenarioProperties() { OnEditScenarioProperties(); }
