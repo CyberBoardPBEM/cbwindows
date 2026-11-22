@@ -311,9 +311,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
         wxASSERT(pHist.m_dwFilePos > uint32_t(0));
         /* drop read-buffered data since next read
             will be at a different file offset */
-        ar.Flush();
-        CFile& file = CheckedDeref(ar.GetFile());
-        file.Seek(pHist.m_dwFilePos, CFile::begin);
+        ar.Seek(pHist.m_dwFilePos, wxFromStart);
         wxASSERT(ar.m_pDocument == *this);
         wxASSERT(!ar.m_bForceFlat);
 
@@ -339,8 +337,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
             wxASSERT(!"untested code");
             /* drop read-buffered data since next read
                 will be at a different file offset */
-            ar.Flush();
-            file.Seek(pHist.m_dwFilePos, CFile::begin);
+            ar.Seek(pHist.m_dwFilePos, wxFromStart);
             wxASSERT(ar.m_pDocument == *this);
             wxASSERT(!ar.m_bForceFlat);
             SetLoadingVersion(NumVersion(0, 57));

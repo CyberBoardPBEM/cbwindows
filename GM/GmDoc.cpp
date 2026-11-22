@@ -638,8 +638,7 @@ void CGamDoc::Serialize(CB::Archive& ar)
         uint64_t offsetOffsetFeatureTable = UINT64_MAX;
         if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+            offsetOffsetFeatureTable = ar.Tell();
             ar << uint64_t(0);
 
             // initialize feature list
@@ -728,12 +727,10 @@ void CGamDoc::Serialize(CB::Archive& ar)
         // serialize done, so write features now
         if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            uint64_t offsetFeatureTable = ar.GetFile()->GetPosition();
+            uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
             // write data at current file pointer before changing it
-            ar.Flush();
-            ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+            ar.Seek(offsetOffsetFeatureTable, wxFromStart);
             ar << offsetFeatureTable;
         }
     }
@@ -760,24 +757,19 @@ void CGamDoc::Serialize(CB::Archive& ar)
             {
                 try
                 {
-                    ar.Flush();     // ensure GetPosition() is current
-                    uint64_t offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+                    uint64_t offsetOffsetFeatureTable = ar.Tell();
                     uint64_t offsetFeatureTable;
                     ar >> offsetFeatureTable;
-                    /* drop read-buffered data since next read
-                        will be at a different file offset */
-                    ar.Flush();
-                    ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetFeatureTable), CFile::begin);
+                    ar.Seek(offsetFeatureTable, wxFromStart);
                     ar >> fileFeatures;
-                    ar.Flush();
-                    ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+                    ar.Seek(offsetOffsetFeatureTable, wxFromStart);
                     uint64_t dummy;
                     ar >> dummy;
-                    ASSERT(dummy == offsetFeatureTable);
+                    wxASSERT(dummy == offsetFeatureTable);
                 }
                 catch (...)
                 {
-                    ASSERT(!"exception");
+                    wxASSERT(!"exception");
                     // report file too new
                     verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor + 1);
                 }
@@ -1164,7 +1156,7 @@ BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
     CFileException *pfe = new CFileException;
     CFile* pFile = NULL;
     pFile = GetFile(lpszPathName, CFile::modeCreate |
-        CFile::modeReadWrite | CFile::shareExclusive, pfe);
+        CFile::modeReadWrite | CFile::/*shareExclusive*/shareDenyWrite, pfe);
 
     if (pFile == NULL)
     {

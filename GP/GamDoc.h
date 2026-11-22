@@ -940,7 +940,7 @@ private:
     friend CGamDocMfc;
 };
 
-class CGamDocMfc : public CB::OnCmdMsgOverride<CDocument, true>
+class CGamDocMfc : public CB::OnCmdMsgOverride<CB::Document, true>
 {
     DECLARE_DYNAMIC(CGamDocMfc)
 public:

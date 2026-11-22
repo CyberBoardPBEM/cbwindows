@@ -999,8 +999,7 @@ BOOL CGamDoc::DoSaveGameFile(const CB::string& pszFileName)
     TRY
     {
         // Make sure we start at the start of the file
-        saveArchive.Flush();
-        file.Seek(0, CFile::begin);
+        saveArchive.Seek(0, wxFromStart);
         Serialize(saveArchive);     // save me
         saveArchive.Close();
     }
@@ -2312,7 +2311,7 @@ BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
     CFileException *pfe = new CFileException;
     CFile* pFile = NULL;
     pFile = GetFile(lpszPathName, CFile::modeCreate |
-        CFile::modeReadWrite | CFile::shareExclusive, pfe);
+        CFile::modeReadWrite | CFile::/*shareExclusive*/shareDenyWrite, pfe);
 
     if (pFile == NULL)
     {
