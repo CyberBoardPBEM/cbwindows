@@ -156,7 +156,7 @@ void CGamDoc::SaveRecordedMoves()
     CFile file;
     CFileException fe;
 
-    if (!file.Open(dlg.GetFilename(),
+    if (!file.Open(dlg.GetPath(),
         CFile::modeCreate | CFile::modeWrite | CFile::shareExclusive,
         &fe))
     {

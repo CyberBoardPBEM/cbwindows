@@ -1237,7 +1237,7 @@ void CGamDoc::OnDebugMoveList(wxCommandEvent& /*event*/)
     if (dlg.ShowModal() == wxID_OK)
     {
         CFile file;
-        if (file.Open(dlg.GetFilename(), CFile::modeWrite | CFile::modeCreate))
+        if (file.Open(dlg.GetPath(), CFile::modeWrite | CFile::modeCreate))
         {
             pMoveList->DumpToTextFile(*this, file);
             file.Close();
@@ -1258,7 +1258,7 @@ void CGamDoc::OnDebugPieceTable(wxCommandEvent& /*event*/)
     if (dlg.ShowModal() == wxID_OK)
     {
         CFile file;
-        if (file.Open(dlg.GetFilename(), CFile::modeWrite | CFile::modeCreate))
+        if (file.Open(dlg.GetPath(), CFile::modeWrite | CFile::modeCreate))
         {
             m_pPTbl->DumpToTextFile(file);
             file.Close();
