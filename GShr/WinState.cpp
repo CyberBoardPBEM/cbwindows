@@ -183,15 +183,14 @@ BOOL CWinStateManager::RestoreWindowState(wxFrame& pWnd, CWinStateElement& pWse)
 
     try
     {
-        CMemFile file(reinterpret_cast<BYTE*>(pWse.m_pWinStateBfr.data()), value_preserving_cast<unsigned>(pWse.m_pWinStateBfr.size()));
-        CB::Archive ar(&file, CB::Archive::load);
+        wxMemoryInputStream file(pWse.m_pWinStateBfr.data(), pWse.m_pWinStateBfr.size());
+        CB::Archive ar(file);
         SetFileFeaturesGuard setFileFeaturesGuard(ar, fileFeatures);
         WinStateEvent event(pWnd, ar, true);
         bOK = pWnd.ProcessWindowEvent(event) &&
                 event.GetResult() &&
                 *event.GetResult();
         ar.Close();
-        file.Detach();
     }
     catch (...)
     {

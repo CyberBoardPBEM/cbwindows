@@ -1097,40 +1097,28 @@ BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
 
     ENSURE(lpszPathName);
 
-    CFileException* pfe = new CFileException;
-    CFile* pFile = GetFile(lpszPathName,
-        CFile::modeRead|CFile::shareDenyWrite, pfe);
-    if (pFile == NULL)
+    wxFFileInputStream pFile(lpszPathName);
+    if (!pFile.IsOk())
     {
-        TRY
-        {
-            ReportSaveLoadException(lpszPathName, pfe,
-                FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
-        }
-        END_TRY
-        DELETE_EXCEPTION(pfe);
-        return FALSE;
+        // wx reports error (asynchronously) automatically
+        return false;
     }
-
-    DELETE_EXCEPTION(pfe);
 
     DeleteContents();
     SetModifiedFlag();  // dirty during de-serialize
 
-    CB::Archive loadArchive(pFile, CB::Archive::load | CB::Archive::bNoFlushOnDelete);
+    CB::Archive loadArchive(pFile, CB::Archive::bNoFlushOnDelete);
     loadArchive.m_pDocument = this;
     loadArchive.m_bForceFlat = FALSE;
     TRY
     {
         CWaitCursor wait;
-        if (pFile->GetLength() != 0)
+        if (pFile.GetLength() != 0)
             wxDoc->Serialize(loadArchive);     // load me
         loadArchive.Close();
-        ReleaseFile(pFile, FALSE);
     }
     CATCH_ALL(e)
     {
-        ReleaseFile(pFile, TRUE);
         DeleteContents();   // remove failed contents
 
         TRY
@@ -1153,26 +1141,15 @@ BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
 {
     ENSURE(lpszPathName);
 
-    CFileException *pfe = new CFileException;
-    CFile* pFile = NULL;
-    pFile = GetFile(lpszPathName, CFile::modeCreate |
-        CFile::modeReadWrite | CFile::/*shareExclusive*/shareDenyWrite, pfe);
+    CB::TempFFileOutputStream pFile(lpszPathName);
 
-    if (pFile == NULL)
+    if (!pFile.IsOk())
     {
-        TRY
-        {
-            ReportSaveLoadException(lpszPathName, pfe,
-                TRUE, AFX_IDP_INVALID_FILENAME);
-        }
-        END_TRY
-        DELETE_EXCEPTION(pfe);
-        return FALSE;
+        // wx reports error (asynchronously) automatically
+        return false;
     }
 
-    DELETE_EXCEPTION(pfe);
-
-    CB::Archive saveArchive(pFile, CB::Archive::store | CB::Archive::bNoFlushOnDelete);
+    CB::Archive saveArchive(pFile, CB::Archive::bNoFlushOnDelete);
     saveArchive.m_pDocument = this;
     saveArchive.m_bForceFlat = FALSE;
     TRY
@@ -1180,12 +1157,9 @@ BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
         CWaitCursor wait;
         wxDoc->Serialize(saveArchive);     // save me
         saveArchive.Close();
-        ReleaseFile(pFile, FALSE);
     }
     CATCH_ALL(e)
     {
-        ReleaseFile(pFile, TRUE);
-
         TRY
         {
             ReportSaveLoadException(lpszPathName, e,

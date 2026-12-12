@@ -207,9 +207,9 @@ void CGpWinStateMgr::GpSerializer::AfterSaveNotebooks()
         std::vector<std::byte> winstate;
         {
             bool bOK;
-            CMemFile file;
+            wxMemoryOutputStream file;
             {
-                CB::Archive ar(&file, CB::Archive::store);
+                CB::Archive ar(file);
                 CB::SetFeatures(ar, Features(features));
                 WinStateEvent event(frame, ar, false);
                 bOK = frame.ProcessWindowEvent(event) &&
@@ -220,12 +220,8 @@ void CGpWinStateMgr::GpSerializer::AfterSaveNotebooks()
             }
             if (bOK)
             {
-                file.SeekToBegin();
-                void* start;
-                void* max;
-                UINT len = file.GetBufferPtr(CMemFile::bufferRead, static_cast<UINT>(-1), &start, &max);
-                wxASSERT(static_cast<std::make_unsigned_t<ptrdiff_t>>(static_cast<std::byte*>(max) - static_cast<std::byte*>(start)) == len);
-                winstate.assign(static_cast<std::byte*>(start), static_cast<std::byte*>(max));
+                winstate.resize(file.GetSize());
+                file.CopyTo(winstate.data(), winstate.size());
             }
         }
         winstates[bid] = std::move(winstate);
@@ -389,9 +385,8 @@ void CGpWinStateMgr::GpSerializer::AfterLoad()
             view = &static_cast<CB::View&>(wnd);
         }
         wxWindow& frame = view->GetFrame();
-        // const_cast<> safe since file is only read
-        CMemFile file(const_cast<BYTE*>(reinterpret_cast<const BYTE*>(winstate.data())), value_preserving_cast<unsigned>(winstate.size()));
-        CB::Archive ar(&file, CB::Archive::load);
+        wxMemoryInputStream file(winstate.data(), winstate.size());
+        CB::Archive ar(file);
         CB::SetFeatures(ar, Features(features));
         WinStateEvent event(frame, ar, true);
         bool bOK = frame.ProcessWindowEvent(event) &&

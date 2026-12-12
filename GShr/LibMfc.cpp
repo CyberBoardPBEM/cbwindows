@@ -1800,48 +1800,60 @@ namespace CB
         return s;
     }
 
-    Archive::Archive(CFile* pFile, unsigned nMode) :
-        mode(nMode),
-        mfcArchive(pFile, nMode)
+    OwnerPtr<CFile> NewFile(const wxStreamBase& s)
     {
-        CB::string path = pFile->GetFilePath();
-#pragma push_macro("new")
-#undef new
-        if (!path.empty())
+        if (dynamic_cast<const wxMemoryInputStream*>(&s))
         {
-            if (IsStoring())
+            const wxMemoryInputStream& s2 = static_cast<const wxMemoryInputStream&>(s);
+            wxStreamBuffer& buf = CheckedDeref(s2.GetInputStreamBuffer());
+            return MakeOwner<CMemFile>(static_cast<BYTE*>(buf.GetBufferStart()), value_preserving_cast<UINT>(buf.GetBufferSize()));
+        }
+        else if (dynamic_cast<const wxMemoryOutputStream*>(&s))
+        {
+            return MakeOwner<CMemFile>();
+        }
+        else if (dynamic_cast<const wxFFileInputStream*>(&s))
+        {
+            CB::string filename = static_cast<const wxFFileInputStream&>(s).GetFile()->GetName();
+            OwnerPtr<CMirrorFile> pFile = MakeOwner<MirrorFile>();
+            if (!pFile->Open(filename, CFile::modeRead | CFile::shareDenyWrite))
             {
-                new (&wxOStreamImpl) decltype(wxOStreamImpl)(MakeOwner<TempFFileOutputStream>(path + ".wx"_cbstring));
+                wxASSERT(!"open failed");
+                AfxThrowFileException(CFileException::genericException, GetLastError(), filename);
             }
-            else
+            return pFile;
+        }
+        else if (dynamic_cast<const CB::TempFFileOutputStream*>(&s))
+        {
+            CB::string filename = static_cast<const CB::TempFFileOutputStream&>(s).GetFilePath() + ".mfc";
+            OwnerPtr<CMirrorFile> pFile = MakeOwner<MirrorFile>();
+            if (!pFile->Open(filename, CFile::modeCreate | CFile::modeWrite | CFile::shareDenyWrite))
             {
-                new (&wxIStreamImpl) decltype(wxIStreamImpl)(MakeOwner<wxFFileInputStream>(path));
+                wxASSERT(!"open failed");
+                AfxThrowFileException(/*CFileException::genericException*/CFileException::ErrnoToException(errno), GetLastError(), filename);
             }
+            return pFile;
         }
         else
         {
-            if (IsStoring())
-            {
-                new (&wxOStreamImpl) decltype(wxOStreamImpl)(MakeOwner<wxMemoryOutputStream>());
-            }
-            else
-            {
-                CMemFile& mfcFile = CheckedDeref(dynamic_cast<CMemFile*>(pFile));
-                ULONGLONG len = mfcFile.GetLength();
-                wxASSERT(mfcFile.GetPosition() == 0);
-                void* fileStart;
-                void* fileMax;
-                const UINT rc = mfcFile.GetBufferPtr(CMemFile::bufferRead, value_preserving_cast<UINT>(len), &fileStart, &fileMax);
-                wxASSERT(rc == len && uintptr_t(fileMax) - uintptr_t(fileStart) == len);
-                new (&wxIStreamImpl) decltype(wxIStreamImpl)(MakeOwner<wxMemoryInputStream>(fileStart, rc));
-                mfcFile.SeekToBegin();
-            }
+            CbThrowBadCastException();
         }
-#pragma pop_macro("new")
-        if (!CheckedDeref(Stream()).IsOk())
-        {
-            throw std::runtime_error(std::format("{}:  {}", path, Stream()->GetLastError()));
-        }
+    }
+
+    Archive::Archive(wxInputStream& pFile, unsigned nMode) :
+        mode(nMode | load),
+        mfcArchiveFile(NewFile(pFile)),
+        mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::load)
+    {
+        wxIStreamImpl = &pFile;
+    }
+
+    Archive::Archive(wxOutputStream& pFile, unsigned nMode) :
+        mode(nMode),
+        mfcArchiveFile(NewFile(pFile)),
+        mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::store)
+    {
+        wxOStreamImpl = &pFile;
     }
 
     Archive::~Archive()
@@ -1850,14 +1862,9 @@ namespace CB
         {
             Close();
         }
-
-        if (IsStoring())
+        if (HANDLE(*mfcArchiveFile) != INVALID_HANDLE_VALUE)
         {
-            wxOStreamImpl.~decltype(wxOStreamImpl)();
-        }
-        else
-        {
-            wxIStreamImpl.~decltype(wxIStreamImpl)();
+            mfcArchiveFile->Abort();
         }
     }
 
@@ -1962,15 +1969,14 @@ namespace CB
 
     void Archive::Close()
     {
-        CFile* mfcArchiveFile = mfcArchive.GetFile();
         mfcArchive.Close();
         if (IsStoring())
         {
-            const std::vector<byte> mfcData = [mfcArchiveFile]()
+            const std::vector<byte> mfcData = [this]()
             {
-                const CB::string mirrorPath = [mfcArchiveFile]() -> CB::string
+                const CB::string mirrorPath = [this]() -> CB::string
                 {
-                    CB::MirrorFile* mirror = dynamic_cast<CB::MirrorFile*>(mfcArchiveFile);
+                    MirrorFile* mirror = dynamic_cast<MirrorFile*>(&*mfcArchiveFile);
                     if (!mirror)
                     {
                         return ""_cbstring;
@@ -1991,7 +1997,7 @@ namespace CB
                 }
                 else
                 {
-                    CMemFile& file = CheckedDeref(dynamic_cast<CMemFile*>(mfcArchiveFile));
+                    CMemFile& file = CheckedDeref(dynamic_cast<CMemFile*>(&*mfcArchiveFile));
                     file.SeekToBegin();
                     ULONGLONG len = file.GetLength();
                     void* fileStart;
@@ -2004,7 +2010,7 @@ namespace CB
                 }
             }();
 
-            const std::vector<byte> testWxData = [this, mfcArchiveFile]()
+            const std::vector<byte> testWxData = [this]()
             {
                 const CB::string path = mfcArchiveFile->GetFilePath();
                 if (!path.empty())
@@ -2014,7 +2020,7 @@ namespace CB
                         we know */
                     TempFFileOutputStream& tempFileStream = CheckedDeref(dynamic_cast<TempFFileOutputStream*>(&*wxOStreamImpl));
                     tempFileStream.Close();
-                    wxFile file(path + ".wx");
+                    wxFile file(/*path - ".mfc"*/path.substr(0, path.w_size() - 4));
                     std::vector<byte> retval(value_preserving_cast<size_t>(file.Length()));
                     CB_VERIFY(value_preserving_cast<size_t>(file.Read(retval.data(), retval.size())) == retval.size());
                     return retval;
@@ -2023,7 +2029,10 @@ namespace CB
                 {
                     wxMemoryOutputStream& memStream = CheckedDeref(dynamic_cast<wxMemoryOutputStream*>(OStream()));
                     std::vector<byte> retval(memStream.GetSize());
-                    CB_VERIFY(memStream.CopyTo(retval.data(), retval.size()) == retval.size());
+                    if (!retval.empty())
+                    {
+                        CB_VERIFY(memStream.CopyTo(retval.data(), retval.size()) == retval.size());
+                    }
                     return retval;
                 }
             }();
@@ -2036,6 +2045,7 @@ namespace CB
         {
             wxIStreamImpl = nullptr;
         }
+        mfcArchiveFile->Close();
     }
 
     Archive& Archive::operator<<(bool v)
@@ -2248,7 +2258,7 @@ namespace CB
         {
             AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
         }
-        return &*wxIStreamImpl;
+        return wxIStreamImpl;
     }
 
     const wxOutputStream* Archive::OStream() const
@@ -2257,6 +2267,6 @@ namespace CB
         {
             AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
         }
-        return &*wxOStreamImpl;
+        return wxOStreamImpl;
     }
 }
