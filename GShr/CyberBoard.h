@@ -1421,10 +1421,27 @@ namespace CB
         {
         }
 
+        bool Close() override
+        {
+            if (closed)
+            {
+// TODO:  restore assert when comparison test removed
+/* double-Close() occurs sometimes because Archive must flush
+    this file's data to do the comparison test, but there is no
+    way to flush this short of closing it
+                wxASSERT(!"already closed");
+*/
+                return false;
+            }
+            closed = true;
+            return wxTempFFileOutputStream::Close();
+        }
+
         const wxString& GetFilePath() const { return fileName; }
 
     private:
         const wxString fileName;
+        bool closed = false;
     };
 
 #pragma push_macro("CArchive")
@@ -1433,12 +1450,11 @@ namespace CB
     {
     public:
         enum {
-            store = CArchive::store,
-            load = CArchive::load,
             bNoFlushOnDelete = CArchive::bNoFlushOnDelete,
         };
 
-        Archive(CFile* pFile, unsigned nMode);
+        Archive(wxInputStream& pFile, unsigned nMode = 0);
+        Archive(wxOutputStream& pFile, unsigned nMode = 0);
         ~Archive();
 
         wxString GetFilePath() const;
@@ -1471,12 +1487,16 @@ namespace CB
         Archive& operator>>(uint64_t& v);
 
     private:
+        enum {
+            load = CArchive::load,
+        };
         const int mode;
+        OwnerPtr<CFile> mfcArchiveFile;
         CArchive mfcArchive;
         union
         {
-            OwnerOrNullPtr<wxInputStream> wxIStreamImpl;
-            OwnerOrNullPtr<wxOutputStream> wxOStreamImpl;
+            wxInputStream* wxIStreamImpl;
+            wxOutputStream* wxOStreamImpl;
         };
         const wxStreamBase* Stream() const;
         wxStreamBase* Stream()

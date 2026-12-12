@@ -60,16 +60,13 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
 {
     ASSERT(m_pRcdMoves == NULL);    // Should be gone at this point!
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(pszPathName, CFile::modeRead | CFile::shareExclusive, &fe))
+    wxFFileInputStream file(pszPathName);
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, pszPathName);
-        AfxMessageBox(strErr, MB_OK | MB_ICONEXCLAMATION);
+        // wx reports error (asynchronously) automatically
         return;
     }
-    CB::Archive ar(&file, CB::Archive::load | CB::Archive::bNoFlushOnDelete);
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
@@ -80,7 +77,6 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
         SerializeMoveSet(ar, pHist);
 
         ar.Close();
-        file.Close();
 
         // The move data has loaded without problems.
         // Check that all pieces contained in moves still exist
@@ -197,7 +193,6 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
     }
     CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
         if (pHist != NULL) delete pHist;
         return;
     }

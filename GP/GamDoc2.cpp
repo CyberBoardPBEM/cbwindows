@@ -77,18 +77,13 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
     if (dlg.DoModal() != IDOK)
         return;
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(dlg.GetPathName(),
-        CFile::modeCreate | CFile::modeWrite | CFile::shareExclusive,
-        &fe))
+    CB::TempFFileOutputStream file(CB::string(dlg.GetPathName()));
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, dlg.GetPathName());
-        AfxMessageBox(strErr, MB_OK | MB_ICONEXCLAMATION);
+        // wx reports error (asynchronously) automatically
         return;
     }
-    CB::Archive ar(&file, CB::Archive::store | CB::Archive::bNoFlushOnDelete);
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
@@ -103,7 +98,6 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
     }
     CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
     }
     END_CATCH_ALL
 }
@@ -150,20 +144,13 @@ void CGamDoc::SaveRecordedMoves()
     pHist->m_timeCreated = wxDateTime::Now();
     pHist->m_timeAbsorbed = pHist->m_timeCreated;
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(dlg.GetPath(),
-        CFile::modeCreate | CFile::modeWrite | CFile::shareExclusive,
-        &fe))
+    CB::TempFFileOutputStream file(dlg.GetPath());
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, dlg.GetFilename());
-        wxMessageBox(strErr,
-                        CB::GetAppName(),
-                        wxOK | wxICON_EXCLAMATION);
+        // wx reports error (asynchronously) automatically
         return;
     }
-    CB::Archive ar(&file, CB::Archive::store | CB::Archive::bNoFlushOnDelete);
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
@@ -182,7 +169,6 @@ void CGamDoc::SaveRecordedMoves()
     }
     CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
         return;
     }
     END_CATCH_ALL

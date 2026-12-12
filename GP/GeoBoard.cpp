@@ -826,16 +826,16 @@ OwnerPtr<CBoard> CBoard::Clone(CGamDoc& doc, Rotation90 r) const
     // a copy of the current loading version so we can restore it.
     CGamDoc::SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
 
-    CMemFile file;
-    CB::Archive arSave(&file, CB::Archive::store);
+    wxMemoryOutputStream oFile;
+    CB::Archive arSave(oFile);
     arSave.m_pDocument = doc;
     SetFileFeaturesGuard setFileFeaturesGuard(arSave, GetCBFeatures());
     // save should not modify src, so should be safe
     const_cast<CBoard&>(*this).Serialize(arSave);      // Make a copy of the board
     arSave.Close();
 
-    file.SeekToBegin();
-    CB::Archive arRestore(&file, CB::Archive::load);
+    wxMemoryInputStream iFile(oFile);
+    CB::Archive arRestore(iFile);
     arRestore.m_pDocument = doc;
     OwnerPtr<CBoard> pNewBoard = MakeOwner<CBoard>();
     pNewBoard->Serialize(arRestore);

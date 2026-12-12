@@ -1731,14 +1731,14 @@ CMoveList::~CMoveList()
 
 OwnerPtr<CMoveList> CMoveList::CloneMoveList(CGamDoc& pDoc, const CMoveList& pMoveList)
 {
-    CMemFile memFile;
-    CB::Archive arStore(&memFile, CB::Archive::store);
+    wxMemoryOutputStream oMemFile;
+    CB::Archive arStore(oMemFile);
     arStore.m_pDocument = pDoc;
     pMoveList.Store(arStore);
     arStore.Close();
 
-    memFile.SeekToBegin();
-    CB::Archive arLoad(&memFile, CB::Archive::load);
+    wxMemoryInputStream iMemFile(oMemFile);
+    CB::Archive arLoad(iMemFile);
     arLoad.m_pDocument = pDoc;
     OwnerPtr<CMoveList> pNewMoveList = MakeOwner<CMoveList>();
     pNewMoveList->Load(arLoad);
