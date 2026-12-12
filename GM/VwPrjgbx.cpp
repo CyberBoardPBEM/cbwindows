@@ -956,7 +956,7 @@ void CGbxProjView::OnEditPaste(wxCommandEvent& event)
         if (lockClipbd)
         {
             wxCustomDataObject tiles(CF_TILEIMAGES);
-            ASSERT(wxTheClipboard->GetData(tiles));
+            CB_VERIFY(wxTheClipboard->GetData(tiles));
             file.Attach(static_cast<BYTE*>(tiles.GetData()), value_preserving_cast<UINT>(tiles.GetDataSize()));
             lockClipbd.Unlock();
 
@@ -1010,7 +1010,7 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
 
             // First check if the tid list is ours....
             wxCustomDataObject gbox(CF_GBOXID);
-            wxASSERT(wxTheClipboard->GetData(gbox));
+            CB_VERIFY(wxTheClipboard->GetData(gbox));
             uintptr_t* pGBoxID = static_cast<uintptr_t*>(gbox.GetData());
             uintptr_t dwGBoxID = pGBoxID[0];
             uintptr_t dwProcID = pGBoxID[1];
@@ -1020,7 +1020,7 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
             {
                 // It's our stuff alright!
                 wxCustomDataObject tids(CF_TIDLIST);
-                wxASSERT(wxTheClipboard->GetData(tids));
+                CB_VERIFY(wxTheClipboard->GetData(tids));
                 file.Attach(static_cast<BYTE*>(tids.GetData()), value_preserving_cast<UINT>(tids.GetDataSize()));
                 lockClipbd.Unlock();
 
@@ -1060,7 +1060,7 @@ void CGbxProjView::OnUpdateEditMove(wxUpdateUIEvent& pCmdUI)
         {
             // First check if the tid list is ours....
             wxCustomDataObject gbox(CF_GBOXID);
-            wxASSERT(wxTheClipboard->GetData(gbox));
+            CB_VERIFY(wxTheClipboard->GetData(gbox));
             uintptr_t* pGBoxID = static_cast<uintptr_t*>(gbox.GetData());
             uintptr_t dwGBoxID = pGBoxID[0];
             uintptr_t dwProcID = pGBoxID[1];
