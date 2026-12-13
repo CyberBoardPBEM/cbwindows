@@ -64,9 +64,7 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
     CB::string strFilter = CB::string::LoadString(IDS_GMOV_FILTER);
     CB::string strTitle = CB::string::LoadString(IDS_GMOV_ENTERNAME);
 
-    wxASSERT(!"TODO:");
-#if 0
-    CB::string szFName = GetPathName();
+    CB::string szFName = GetFilename();
     if (!szFName.empty())
     {
         szFName = SetFileExt(szFName, "gmv");
@@ -91,7 +89,7 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
         return;
     }
     CArchive ar(&file, CArchive::store | CArchive::bNoFlushOnDelete);
-    ar.m_pDocument = this;
+    ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
     TRY
@@ -108,7 +106,6 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
         file.Abort();       // Will not throw an exception
     }
     END_CATCH_ALL
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////

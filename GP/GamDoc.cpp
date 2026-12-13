@@ -1823,7 +1823,7 @@ void CGamDoc::OnFileLoadMoveFile()
 
     if (!DiscardCurrentRecording(TRUE))
         return;
-    LoadAndActivateMoveFile(dlg.GetFilename());
+    LoadAndActivateMoveFile(dlg.GetPath());
 }
 
 void CGamDoc::OnUpdateFileLoadMoveFile(wxUpdateUIEvent& pCmdUI)
