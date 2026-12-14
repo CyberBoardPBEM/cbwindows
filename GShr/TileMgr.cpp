@@ -712,17 +712,21 @@ void CTileManager::DumpTileDatabaseInfoToFile(const CB::string& pszFileName, boo
 
     WriteFileString(hFile,
         "                  TileID Table\r\n"
-        "+------------+----------------+----------------+-------------+------+\r\n"
-        "|     TID    |   FULL    SIZE |   HALF    SIZE | SMALL COLOR |  IN  |\r\n"
-        "|            |   Sht      Off |   Sht      Off |     RGB     | TSET |\r\n"
-        "+------------+----------------+----------------+-------------+------+\r\n");
+        "+------------+----------------+----------------+---------------+------+\r\n"
+        "|     TID    |   FULL    SIZE |   HALF    SIZE |  SMALL COLOR  |  IN  |\r\n"
+        "|            |   Sht      Off |   Sht      Off |     0xRGB     | TSET |\r\n"
+        "+------------+----------------+----------------+---------------+------+\r\n");
 
     for (size_t tid = 0; tid < m_pTileTbl.GetSize(); tid++)
     {
         const TileDef& tp = m_pTileTbl[static_cast<TileID>(tid)];
-        CB::string szBfr = std::format(L"| {:10} | {:08X} {:5} | {:08X} {:5} | 0x{:08X}  |", tid,
-            tp.m_tileFull.m_nSheet, tp.m_tileFull.m_nOffset,
-            tp.m_tileHalf.m_nSheet, tp.m_tileHalf.m_nOffset,
+        static const auto PrettySize = [](size_t s)
+        {
+            return s != Invalid_v<size_t> ? s : size_t(0xffffffff);
+        };
+        CB::string szBfr = std::format(L"| {:10} | {:08X} {:5} | {:08X} {:5} | {:02X} |", tid,
+            PrettySize(tp.m_tileFull.m_nSheet), tp.m_tileFull.m_nOffset,
+            PrettySize(tp.m_tileHalf.m_nSheet), tp.m_tileHalf.m_nOffset,
             tp.m_tileSmall);
         WriteFileString(hFile, szBfr);
 
@@ -734,7 +738,7 @@ void CTileManager::DumpTileDatabaseInfoToFile(const CB::string& pszFileName, boo
         WriteFileString(hFile, szBfr);
     }
     WriteFileString(hFile,
-        "+------------+----------------+----------------+-------------+------+\r\n");
+        "+------------+----------------+----------------+---------------+------+\r\n");
 
     CloseHandle(hFile);
 }
