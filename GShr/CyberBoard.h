@@ -467,6 +467,7 @@ namespace CB
 #define CDataExchange ***poison***
 #define CDC ***poison***
 #define CDocTemplate ***poison***
+#define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
 #define CMenu ***poison***

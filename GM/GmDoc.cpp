@@ -1055,11 +1055,14 @@ void CGamDoc::OnUpdateStickyDrawTools(wxUpdateUIEvent& pCmdUI)
 
 void CGamDoc::OnDumpTileData(wxCommandEvent& /*event*/)
 {
-    CFileDialog dlg(FALSE, "txt"_cbstring, NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
-        "Text Files (*.txt)|*.txt|All Files (*.*)|*.*||"_cbstring, NULL, 0);
-    if (dlg.DoModal() == IDOK)
+    wxFileDialog dlg(&CB::GetMainWndWx(),
+                        wxFileSelectorPromptStr,
+                        wxEmptyString, wxEmptyString,
+                        "Text Files (*.txt)|*.txt|All Files (*.*)|*.*||"_cbstring,
+                        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    if (dlg.ShowModal() == wxID_OK)
     {
-        GetTileManager().DumpTileDatabaseInfoToFile(dlg.GetPathName(), TRUE);
+        GetTileManager().DumpTileDatabaseInfoToFile(dlg.GetPath(), TRUE);
     }
 }
 

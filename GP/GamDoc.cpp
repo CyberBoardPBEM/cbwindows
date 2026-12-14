@@ -679,15 +679,15 @@ BOOL CGamDoc::OnNewScenario()
     CB::string strFilter = CB::string::LoadString(IDS_GBOX_FILTER);
     CB::string strTitle = CB::string::LoadString(IDS_GBOX_SELECT);
 
-    CFileDialog dlg(TRUE, NULL, NULL, OFN_HIDEREADONLY|OFN_PATHMUSTEXIST,
-        strFilter, NULL, 0);
-    dlg.m_ofn.lpstrTitle = strTitle;
+    wxFileDialog dlg(&CB::GetMainWndWx(), strTitle,
+                    wxEmptyString, wxEmptyString,
+                    strFilter, wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
-    if (dlg.DoModal() != IDOK)
+    if (dlg.ShowModal() != wxID_OK)
         return FALSE;
 
-    m_strGBoxFile = dlg.GetFileName();
-    CB::string strGBoxPath = dlg.GetPathName();
+    m_strGBoxFile = dlg.GetFilename();
+    CB::string strGBoxPath = dlg.GetPath();
 
     // Load gamebox using archival procedures.
 
@@ -748,16 +748,16 @@ BOOL CGamDoc::OnNewGame()
     CB::string strFilter = CB::string::LoadString(IDS_GSCN_FILTER);
     CB::string strTitle = CB::string::LoadString(IDS_GSCN_SELECT);
 
-    CFileDialog dlg(TRUE, NULL, NULL, OFN_HIDEREADONLY|OFN_PATHMUSTEXIST,
-        strFilter, NULL, 0);
-    dlg.m_ofn.lpstrTitle = strTitle;
+    wxFileDialog dlg(&CB::GetMainWndWx(), strTitle,
+                    wxEmptyString, wxEmptyString,
+                    strFilter, wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
-    if (dlg.DoModal() != IDOK)
+    if (dlg.ShowModal() != wxID_OK)
         return FALSE;
 
     // Load game scenario using serialize procedures.
 
-    wxFFileInputStream file(CB::string(dlg.GetPathName()));
+    wxFFileInputStream file(CB::string(dlg.GetPath()));
     if (!file.IsOk())
     {
         // wx reports error (asynchronously) automatically
@@ -772,7 +772,7 @@ BOOL CGamDoc::OnNewGame()
     wxBusyCursor busyCursor;
     TRY
     {
-        m_strTmpPathName = dlg.GetPathName();
+        m_strTmpPathName = dlg.GetPath();
         m_bScenario = TRUE;             // Fake out shared code
         SerializeScenario(ar);
         m_bScenario = FALSE;
@@ -804,19 +804,22 @@ BOOL CGamDoc::OnNewGame()
         // Prompt for a base file name...
         CB::string strExt = CB::string::LoadString(IDS_GAME_FILTER);
         CB::string strTitle = CB::string::LoadString(IDS_GAME_SELECT_ROOT_NAME);
-        CFileDialog dlg(FALSE, "gam"_cbstring, NULL, OFN_HIDEREADONLY, strExt, NULL, 0);
-        dlg.m_ofn.lpstrTitle = strTitle;
+        wxFileDialog dlg(&CB::GetMainWndWx(),
+                            strTitle,
+                            wxEmptyString, wxEmptyString,
+                            strExt,
+                            wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
 
-        if (dlg.DoModal() == IDOK)
+        if (dlg.ShowModal() == wxID_OK)
         {
             CB::string strFileList;
 
-            CB::string strBaseName = dlg.GetPathName();
+            CB::string strBaseName = dlg.GetPath();
             size_t nPos = strBaseName.rfind('.');
             strBaseName = strBaseName.substr(size_t(0), nPos);
 
             CB::string strExists;
-            if (CheckIfPlayerFilesExist(strBaseName, dlg.GetFileExt(),
+            if (CheckIfPlayerFilesExist(strBaseName, CB::GetFileExt(dlg),
                 dlgMultiplay.m_bCreateReferee, strExists))
             {
                 CB::string strWarn = CB::string::Format(IDS_WARN_PLAYER_FILES_EXIST, strExists);
@@ -852,7 +855,7 @@ BOOL CGamDoc::OnNewGame()
                 PlayerId id(i);
                 CB::string strPlayName;
                 strPlayName = (*m_pPlayerMgr)[id].m_strName;
-                CB::string strFName = strBaseName + "-" + strPlayName + "." + dlg.GetFileExt();
+                CB::string strFName = strBaseName + "-" + strPlayName + "." + CB::GetFileExt(dlg);
 
                 m_strPlayerFileDescr = strGamInfo + "@" + strFName;  // For hash check and calc
                 m_dwCurrentPlayer = CPlayerManager::GetMaskFromPlayerNum(id);
@@ -867,7 +870,7 @@ BOOL CGamDoc::OnNewGame()
 
             CB::string strSpec = CB::string::LoadString(IDS_GAME_SPECTATOR);
 
-            CB::string strFName = strBaseName + strSpec + dlg.GetFileExt();
+            CB::string strFName = strBaseName + strSpec + CB::GetFileExt(dlg);
 
             m_strPlayerFileDescr = strGamInfo + "@" + strFName; // For hash check and calc
             m_dwCurrentPlayer = OWNER_MASK_SPECTATOR;
@@ -884,7 +887,7 @@ BOOL CGamDoc::OnNewGame()
             {
                 CB::string strReferee = CB::string::LoadString(IDS_GAME_REFEREE);
 
-                strFName = strBaseName + strReferee + dlg.GetFileExt();
+                strFName = strBaseName + strReferee + CB::GetFileExt(dlg);
 
                 m_strPlayerFileDescr = strGamInfo + "@" + strFName;// For hash check and calc
                 m_dwCurrentPlayer = PLAYER_REFEREE_FLAG | OWNER_MASK_REFEREE;

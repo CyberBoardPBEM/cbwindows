@@ -1662,16 +1662,16 @@ void CBrdEditView::OnEditPasteBitmapFromFile(wxCommandEvent& /*event*/)
     CB::string strFilter = CB::string::LoadString(IDS_BMP_FILTER);
     CB::string strTitle = CB::string::LoadString(IDS_SEL_BITMAPFILE);
 
-    CFileDialog dlg(TRUE, NULL, NULL, OFN_HIDEREADONLY|OFN_PATHMUSTEXIST,
-        strFilter, NULL, 0);
-    dlg.m_ofn.lpstrTitle = strTitle;
+    wxFileDialog dlg(this, strTitle,
+                    wxEmptyString, wxEmptyString,
+                    strFilter, wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
-    if (dlg.DoModal() != IDOK)
+    if (dlg.ShowModal() != wxID_OK)
         return;
 
     try
     {
-        wxImage img(CB::string(dlg.GetPathName()));
+        wxImage img(CB::string(dlg.GetPath()));
         wxBitmap pBMap = img;
 
         OwnerPtr<CBitmapImage> pDObj = MakeOwner<CBitmapImage>();

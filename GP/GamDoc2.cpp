@@ -57,7 +57,7 @@ static char THIS_FILE[] = __FILE__;
 void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
 {
     // Get history record.
-    ASSERT(nHistRec < m_pHistTbl->GetNumHistRecords());
+    wxASSERT(nHistRec < m_pHistTbl->GetNumHistRecords());
     CHistRecord& pHist = m_pHistTbl->GetHistRecord(nHistRec);
 
     // Get the output file name
@@ -70,14 +70,17 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
         szFName = SetFileExt(szFName, "gmv");
     }
 
-    CFileDialog dlg(FALSE, "gmv"_cbstring, !szFName.empty() ? szFName : NULL,
-        OFN_OVERWRITEPROMPT, strFilter, NULL, 0);
-    dlg.m_ofn.lpstrTitle = strTitle;
+    wxFileDialog dlg(&CB::GetMainWndWx(),
+                        strTitle,
+                        std::filesystem::path(szFName).parent_path().string(),
+                        std::filesystem::path(szFName).filename().string(),
+                        strFilter,
+                        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
 
-    if (dlg.DoModal() != IDOK)
+    if (dlg.ShowModal() != wxID_OK)
         return;
 
-    CB::TempFFileOutputStream file(CB::string(dlg.GetPathName()));
+    CB::TempFFileOutputStream file(CB::string(dlg.GetPath()));
     if (!file.IsOk())
     {
         // wx reports error (asynchronously) automatically
