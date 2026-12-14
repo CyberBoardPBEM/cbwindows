@@ -862,6 +862,11 @@ void CB::InflateAndNormalize(wxRect& rect, int dx, int dy)
     rect.Inflate(dx, dy);
 }
 
+CB::string CB::GetFileExt(const wxFileDialog& dlg)
+{
+    return std::filesystem::path(CB::string(dlg.GetPath())).extension().string().substr(1);
+}
+
 namespace CB
 {
     int ToWxID(int id)
