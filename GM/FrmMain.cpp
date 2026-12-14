@@ -180,6 +180,14 @@ CMainFrame::CMainFrame() :
         }
     }
 
+    /* CB3.10 has some commands that aren't on menus,
+        so those accelerators need to be added by hand */
+    std::array<wxAcceleratorEntry, 1> entries;
+    CB_VERIFY(entries[0].FromString("Alt+Ctrl+Shift+T"));
+    entries[0].Set(entries[0].GetFlags(), entries[0].GetKeyCode(), XRCID("ID_DUMP_TILEDATA"));
+    wxAcceleratorTable accel(value_preserving_cast<int>(entries.size()), entries.data());
+    SetAcceleratorTable(accel);
+
     // Build the main window tool bar.
     static const CB::AuiToolBar::ToolArgs standardArgs[] = {
         { wxID_NEW, ID_FILE_NEW },
