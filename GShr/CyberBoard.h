@@ -2553,6 +2553,8 @@ namespace CB
         allow negative size, so there's no way to normalize
         the Inflate() result */
     void InflateAndNormalize(wxRect& rect, int dx, int dy);
+
+    string GetFileExt(const wxFileDialog& dlg);
 }
 
 // use these to translate and relay MFC messages to a wx target
