@@ -1757,19 +1757,6 @@ namespace {
 
 namespace CB
 {
-    CFile* Document::GetFile(LPCTSTR lpszFileName, UINT nOpenFlags,
-                            CFileException* pError)
-    {
-        CMirrorFile* pFile = new MirrorFile;
-        ASSERT(pFile != NULL);
-        if (!pFile->Open(lpszFileName, nOpenFlags, pError))
-        {
-            delete pFile;
-            pFile = NULL;
-        }
-        return pFile;
-    }
-
     template<typename T>
     wxOutputStream& operator<<(wxOutputStream& s, T v)
     {
