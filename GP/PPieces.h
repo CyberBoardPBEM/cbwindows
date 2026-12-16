@@ -77,7 +77,7 @@ public:
     BOOL operator == (const Piece& pce) const
         { return m_nSide == pce.m_nSide && m_nFacing == pce.m_nFacing; }
 
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
 protected:
     // If m_nSide is == 0xFF, the piece is not used.
@@ -164,7 +164,7 @@ public:
     void Restore(const CPieceTable& pTbl);
     BOOL Compare(const CPieceTable& pTbl) const;
 
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
     void DumpToTextFile(CFile& file) const;

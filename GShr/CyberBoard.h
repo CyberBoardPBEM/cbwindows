@@ -89,6 +89,7 @@
 #include <wx/image.h>
 #include <wx/listbox.h>
 #include "wx/menu.h"
+#include "wx/mstream.h"
 #include <wx/msgdlg.h>
 #include <wx/nativewin.h>
 #include <wx/overlay.h>
@@ -109,6 +110,7 @@
 #include <wx/valnum.h>
 #include <wx/valtext.h>
 #include <wx/vlbox.h>
+#include <wx/wfstream.h>
 #include <wx/wupdlock.h>
 #include <wx/xrc/xmlres.h>
 #include <wx/zstream.h>
@@ -452,13 +454,20 @@ static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::MODERN) ==
 static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::SCRIPT) == FF_SCRIPT);
 static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::DECORATIVE) == FF_DECORATIVE);
 
+namespace CB
+{
+    class Archive;
+}
+
 // ensure MFC classes are no longer used
+#define CArchive ***poison***
 #define CBitmap ***poison***
 #define CBrush ***poison***
 #define CComboBox ***poison***
 #define CDataExchange ***poison***
 #define CDC ***poison***
 #define CDocTemplate ***poison***
+#define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
 #define CMenu ***poison***
@@ -466,6 +475,7 @@ static_assert(static_cast<std::underlying_type_t<WIN32_FF>>(WIN32_FF::DECORATIVE
 #define CPoint ***poison***
 #define CRect ***poison***
 #define CSize ***poison***
+#define CTime ***poison***
 #define CWnd ***poison***
 #define HCURSOR ***poison***
 #define HFONT ***poison***
@@ -1343,8 +1353,8 @@ namespace CB
         string& operator+=(char c) { wxstr.reset(); stdwide.reset(); cp1252 += c; return *this; }
         string& operator+=(wchar_t c) { return *this += CB::string(std::wstring_view(&c, size_t(1))); }
 
-        void Serialize(CArchive& ar) const;
-        void Serialize(CArchive& ar);
+        void Serialize(CB::Archive& ar) const;
+        void Serialize(CB::Archive& ar);
 
     private:
         std::string cp1252;
@@ -1376,12 +1386,135 @@ namespace CB
     inline string operator+(string lhs, char rhs) { return lhs += string(size_t(1), rhs); }
     // not impl yet
     inline string operator+(string lhs, wchar_t rhs) = delete;
-    inline CArchive& operator<<(CArchive& ar, const string& s) { s.Serialize(ar); return ar; }
-    inline CArchive& operator>>(CArchive& ar, string& s) { s.Serialize(ar); return ar; }
+    inline CB::Archive& operator<<(CB::Archive& ar, const string& s) { s.Serialize(ar); return ar; }
+    inline CB::Archive& operator>>(CB::Archive& ar, string& s) { s.Serialize(ar); return ar; }
 
     using regex = std::basic_regex<string::value_type>;
     using cmatch = std::match_results<const string::value_type*>;
 }
+
+/////////////////////////////////////////////////////////////////////////////
+
+namespace CB
+{
+    class MirrorFile : public CMirrorFile
+    {
+    public:
+        const CString& GetMirrorPath() const
+        {
+            return m_strMirrorName;
+        }
+    };
+
+    class TempFFileOutputStream : public wxTempFFileOutputStream
+    {
+    public:
+        TempFFileOutputStream(const wxString& fileName) :
+            wxTempFFileOutputStream(fileName),
+            fileName(fileName)
+        {
+        }
+
+        bool Close() override
+        {
+            if (closed)
+            {
+// TODO:  restore assert when comparison test removed
+/* double-Close() occurs sometimes because Archive must flush
+    this file's data to do the comparison test, but there is no
+    way to flush this short of closing it
+                wxASSERT(!"already closed");
+*/
+                return false;
+            }
+            closed = true;
+            return wxTempFFileOutputStream::Close();
+        }
+
+        const wxString& GetFilePath() const { return fileName; }
+
+    private:
+        const wxString fileName;
+        bool closed = false;
+    };
+
+#pragma push_macro("CArchive")
+#undef CArchive
+    class Archive
+    {
+    public:
+        enum {
+            bNoFlushOnDelete = CArchive::bNoFlushOnDelete,
+        };
+
+        Archive(wxInputStream& pFile, unsigned nMode = 0);
+        Archive(wxOutputStream& pFile, unsigned nMode = 0);
+        ~Archive();
+
+        wxString GetFilePath() const;
+        bool IsStoring() const { return !IsLoading(); }
+        bool IsLoading() const { return mode & load; }
+
+        uint64_t Tell() const;
+        void Seek(uint64_t pos, wxSeekMode mode);
+
+        size_t Read(void* lpBuf, size_t nMax);
+        void EnsureRead(void* lpBuf, size_t nCount);
+        void Write(const void* lpBuf, size_t nMax);
+        void Close();
+
+        Archive& operator<<(bool v);
+        Archive& operator>>(bool& v);
+        Archive& operator<<(unsigned char v);
+        Archive& operator>>(unsigned char& v);
+        Archive& operator<<(int16_t v);
+        Archive& operator>>(int16_t& v);
+        Archive& operator<<(uint16_t v);
+        Archive& operator>>(uint16_t& v);
+        Archive& operator<<(int32_t v);
+        Archive& operator>>(int32_t& v);
+        Archive& operator<<(uint32_t v);
+        Archive& operator>>(uint32_t& v);
+        Archive& operator<<(int64_t v);
+        Archive& operator>>(int64_t& v);
+        Archive& operator<<(uint64_t v);
+        Archive& operator>>(uint64_t& v);
+
+    private:
+        enum {
+            load = CArchive::load,
+        };
+        const int mode;
+        OwnerPtr<CFile> mfcArchiveFile;
+        CArchive mfcArchive;
+        union
+        {
+            wxInputStream* wxIStreamImpl;
+            wxOutputStream* wxOStreamImpl;
+        };
+        const wxStreamBase* Stream() const;
+        wxStreamBase* Stream()
+        {
+            return const_cast<wxStreamBase*>(std::as_const(*this).Stream());
+        }
+        const wxInputStream* IStream() const;
+        wxInputStream* IStream()
+        {
+            return const_cast<wxInputStream*>(std::as_const(*this).IStream());
+        }
+        const wxOutputStream* OStream() const;
+        wxOutputStream* OStream()
+        {
+            return const_cast<wxOutputStream*>(std::as_const(*this).OStream());
+        }
+    public:
+        decltype(mfcArchive.m_bForceFlat)& m_bForceFlat = mfcArchive.m_bForceFlat;
+        decltype(mfcArchive.m_pDocument)& m_pDocument = mfcArchive.m_pDocument;
+    };
+#pragma pop_macro("CArchive")
+}
+
+/////////////////////////////////////////////////////////////////////////////
 
 template<typename CharT>
 struct std::formatter<CB::string, CharT> : private std::formatter<std::basic_string<CharT>, CharT>
@@ -1894,7 +2027,7 @@ public:
         m_nTblSize = nNewSize;
     }
 
-    void Serialize(CArchive& ar)
+    void Serialize(CB::Archive& ar)
     {
         /* m_nTblSize is serialized in key format to match
             file v3.90, and size will become new key whenever
@@ -2018,7 +2151,7 @@ public:
         }
     }
 
-    void Serialize(CArchive& ar)
+    void Serialize(CB::Archive& ar)
     {
         /* m_nTblSize is serialized in key format to match
             file v3.90, and size will become new key whenever
@@ -2063,7 +2196,7 @@ template<typename KEY, typename ELEMENT,
         bool saveInGPlay,
         size_t (*calcAllocSize)(size_t uiDesired, size_t uiBaseSize, size_t uiExtendSize),
         bool triviallyCopyable>
-CArchive& operator<<(CArchive& ar, const XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
+CB::Archive& operator<<(CB::Archive& ar, const XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
 {
     if (!ar.IsStoring())
     {
@@ -2078,7 +2211,7 @@ template<typename KEY, typename ELEMENT,
         bool saveInGPlay,
         size_t(*calcAllocSize)(size_t uiDesired, size_t uiBaseSize, size_t uiExtendSize),
         bool triviallyCopyable>
-CArchive& operator>>(CArchive& ar, XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
+CB::Archive& operator>>(CB::Archive& ar, XxxxIDTable<KEY, ELEMENT, baseSize, incrSize, saveInGPlay, calcAllocSize, triviallyCopyable>& v)
 {
     if (ar.IsStoring())
     {
@@ -2553,6 +2686,8 @@ namespace CB
         allow negative size, so there's no way to normalize
         the Inflate() result */
     void InflateAndNormalize(wxRect& rect, int dx, int dy);
+
+    string GetFileExt(const wxFileDialog& dlg);
 }
 
 // use these to translate and relay MFC messages to a wx target
@@ -2927,6 +3062,36 @@ namespace CB
 
     string ToString(const wxWindow& o);
 }
+
+template<typename CharT>
+struct std::formatter<wxStreamError, CharT> : private std::formatter<std::basic_string<CharT>, CharT>
+{
+private:
+    using BASE = formatter<std::basic_string<CharT>, CharT>;
+public:
+    using BASE::parse;
+
+    template<typename FormatContext>
+    FormatContext::iterator format(wxStreamError e, FormatContext& ctx) const
+    {
+        switch (e)
+        {
+        case wxSTREAM_NO_ERROR:
+            return BASE::format("no error"_cbstring, ctx);
+        case wxSTREAM_EOF:
+            return BASE::format("end-of-file"_cbstring, ctx);
+        case wxSTREAM_WRITE_ERROR:
+            return BASE::format("generic write error"_cbstring, ctx);
+        case wxSTREAM_READ_ERROR:
+            return BASE::format("generic read error"_cbstring, ctx);
+        default:
+            wxASSERT(!"illegal value");
+            return std::format_to(ctx.out(),
+                                    "illegal wxStreamError({})",
+                                    static_cast<int>(e));
+        }
+    }
+};
 
 // replacement for wxDC::DrawEllipse()
 namespace CB

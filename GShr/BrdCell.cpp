@@ -501,7 +501,7 @@ CB::string CBoardArray::GetCellNumberStr(size_t row, size_t col) const
 
 ///////////////////////////////////////////////////////////////////////////
 
-void BoardCell::Serialize(CArchive& ar)
+void BoardCell::Serialize(CB::Archive& ar)
 {
     // file format <= 3.90
     union
@@ -708,7 +708,7 @@ void BoardCell::SetColor(wxColour cr)
 
 ///////////////////////////////////////////////////////////////////////////
 
-void CBoardArray::Serialize(CArchive& ar)
+void CBoardArray::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

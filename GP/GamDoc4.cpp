@@ -60,16 +60,13 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
 {
     ASSERT(m_pRcdMoves == NULL);    // Should be gone at this point!
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(pszPathName, CFile::modeRead | CFile::shareExclusive, &fe))
+    wxFFileInputStream file(pszPathName);
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, pszPathName);
-        AfxMessageBox(strErr, MB_OK | MB_ICONEXCLAMATION);
+        // wx reports error (asynchronously) automatically
         return;
     }
-    CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
@@ -80,7 +77,6 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
         SerializeMoveSet(ar, pHist);
 
         ar.Close();
-        file.Close();
 
         // The move data has loaded without problems.
         // Check that all pieces contained in moves still exist
@@ -197,7 +193,6 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
     }
     CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
         if (pHist != NULL) delete pHist;
         return;
     }
@@ -288,15 +283,14 @@ BOOL CGamDoc::LoadAndActivateHistory(size_t nHistRec)
 
 /////////////////////////////////////////////////////////////////////////////
 
-BOOL CGamDoc::LoadVintageHistoryMoveLists(CFile& file)
+BOOL CGamDoc::LoadVintageHistoryMoveLists(CB::Archive& ar)
 {
-    ASSERT(file.m_hFile != NULL);
-    ASSERT(m_pHistTbl != NULL);
+    wxASSERT(m_pHistTbl != NULL);
 
     for (size_t nHistRec = 0; nHistRec < m_pHistTbl->GetNumHistRecords(); nHistRec++)
     {
         CHistRecord& pHist = m_pHistTbl->GetHistRecord(nHistRec);
-        if (!LoadVintageHistoryRecord(file, pHist))
+        if (!LoadVintageHistoryRecord(ar, pHist))
             return FALSE;
     }
     SetLoadingVersion(NumVersion(fileGamVerMajor, fileGamVerMinor));
@@ -305,17 +299,16 @@ BOOL CGamDoc::LoadVintageHistoryMoveLists(CFile& file)
 
 /////////////////////////////////////////////////////////////////////////////
 
-BOOL CGamDoc::LoadVintageHistoryRecord(CFile& file, CHistRecord& pHist)
+BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
 {
-    ASSERT(file.m_hFile != NULL);
-
     TRY
     {
-        ASSERT(pHist.m_dwFilePos > 0);
-        file.Seek(pHist.m_dwFilePos, CFile::begin);
-        CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
-        ar.m_pDocument = *this;
-        ar.m_bForceFlat = FALSE;
+        wxASSERT(pHist.m_dwFilePos > uint32_t(0));
+        /* drop read-buffered data since next read
+            will be at a different file offset */
+        ar.Seek(pHist.m_dwFilePos, wxFromStart);
+        wxASSERT(ar.m_pDocument == *this);
+        wxASSERT(!ar.m_bForceFlat);
 
         OwnerPtr<CMoveList> pMoves = MakeOwner<CMoveList>();
 
@@ -334,16 +327,16 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CFile& file, CHistRecord& pHist)
             bTryEarlyVersion = TRUE;
         END_CATCH_ALL
 
-        ar.Close();
         if (bTryEarlyVersion)
         {
-            file.Seek(pHist.m_dwFilePos, CFile::begin);
-            CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
-            ar.m_pDocument = *this;
-            ar.m_bForceFlat = FALSE;
+            wxASSERT(!"untested code");
+            /* drop read-buffered data since next read
+                will be at a different file offset */
+            ar.Seek(pHist.m_dwFilePos, wxFromStart);
+            wxASSERT(ar.m_pDocument == *this);
+            wxASSERT(!ar.m_bForceFlat);
             SetLoadingVersion(NumVersion(0, 57));
             pMoves->Load(ar);
-            ar.Close();
             // A-OK set version to proper value.
             pHist.m_nGamFileVersion = NumVersion(0, 57);
         }
@@ -362,7 +355,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CFile& file, CHistRecord& pHist)
         // of pieces in move file (for crash resistance)
         GetPieceTable().PurgeUndefinedPieceIDs();
 
-        pHist.m_dwFilePos = 0;             // Just to be clean. Never used again
+        pHist.m_dwFilePos = uint32_t(0);             // Just to be clean. Never used again
         pHist.m_pMList = std::move(pMoves);
     }
     CATCH_ALL(e)
@@ -451,7 +444,7 @@ void CGamDoc::TransferPlaybackToHistoryTable(BOOL bTruncateAtCurrentMove /* = FA
     m_nMoveInterlock--;
     UpdateAllViews(NULL, CGamDocHint(HINT_GAMESTATEUSED));
 
-    m_pPlayHist->m_timeAbsorbed = CTime::GetCurrentTime();
+    m_pPlayHist->m_timeAbsorbed = wxDateTime::Now();
 
     m_pPlayHist->m_pMList = std::move(m_pRcdMoves);        // Take ownership of move list
 

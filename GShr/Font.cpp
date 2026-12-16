@@ -144,7 +144,7 @@ void CFontTbl::ReleaseAllFontHandles(void)
     clear();
 }
 
-void CFontTbl::Archive(CArchive& ar, FontID& rfontID)
+void CFontTbl::Archive(CB::Archive& ar, FontID& rfontID)
 {
     if (ar.IsStoring())
     {

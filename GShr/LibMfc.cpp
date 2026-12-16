@@ -234,7 +234,7 @@ CB::string AfxFormatString1(UINT nIDS, const CB::string& lpsz1)
 /* CB::string will be replacing CString,
     so use (ANSI) CString file format */
 namespace {
-    void WriteStringLength(CArchive& ar, size_t size)
+    void WriteStringLength(CB::Archive& ar, size_t size)
     {
         if (size < size_t(0xff))
         {
@@ -262,7 +262,7 @@ namespace {
         ar << uint64_t(size);
     }
 
-    size_t ReadStringLength(CArchive& ar)
+    size_t ReadStringLength(CB::Archive& ar)
     {
         {
             uint8_t len8;
@@ -302,7 +302,7 @@ namespace {
     }
 }
 
-void CB::string::Serialize(CArchive& ar) const
+void CB::string::Serialize(CB::Archive& ar) const
 {
 #if 0
     CString cs = cp1252.c_str();
@@ -313,7 +313,7 @@ void CB::string::Serialize(CArchive& ar) const
 #endif
 }
 
-void CB::string::Serialize(CArchive& ar)
+void CB::string::Serialize(CB::Archive& ar)
 {
     wxstr.reset();
     stdwide.reset();
@@ -328,7 +328,7 @@ void CB::string::Serialize(CArchive& ar)
         AfxThrowArchiveException(CArchiveException::genericException);
     }
     cp1252.resize(size);
-    UINT rc = ar.Read(&cp1252[0], value_preserving_cast<UINT>(size));
+    size_t rc = ar.Read(&cp1252[0], size);
     if (rc != size)
     {
         AfxThrowArchiveException(CArchiveException::genericException);
@@ -860,6 +860,11 @@ void CB::InflateAndNormalize(wxRect& rect, int dx, int dy)
         dy = abs(dy) - rect.GetHeight();
     }
     rect.Inflate(dx, dy);
+}
+
+CB::string CB::GetFileExt(const wxFileDialog& dlg)
+{
+    return std::filesystem::path(CB::string(dlg.GetPath())).extension().string().substr(1);
 }
 
 namespace CB
@@ -1749,3 +1754,506 @@ namespace {
     } setGetTypeName;
 }
 #endif
+
+namespace CB
+{
+    template<typename T>
+    wxOutputStream& operator<<(wxOutputStream& s, T v)
+    {
+        s.WriteAll(&v, sizeof(v));
+        return s;
+    }
+
+    template<>
+    wxOutputStream& operator<<(wxOutputStream& s, bool v)
+    {
+        uint8_t v2(v);
+        return s << v2;
+    }
+
+    template<typename T>
+    wxInputStream& operator>>(wxInputStream& s, T& v)
+    {
+        s.ReadAll(&v, sizeof(v));
+        return s;
+    }
+
+    template<>
+    wxInputStream& operator>>(wxInputStream& s, bool& v)
+    {
+        uint8_t v2(v);
+        s >> v2;
+        v = v2;
+        return s;
+    }
+
+    OwnerPtr<CFile> NewFile(const wxStreamBase& s)
+    {
+        if (dynamic_cast<const wxMemoryInputStream*>(&s))
+        {
+            const wxMemoryInputStream& s2 = static_cast<const wxMemoryInputStream&>(s);
+            wxStreamBuffer& buf = CheckedDeref(s2.GetInputStreamBuffer());
+            return MakeOwner<CMemFile>(static_cast<BYTE*>(buf.GetBufferStart()), value_preserving_cast<UINT>(buf.GetBufferSize()));
+        }
+        else if (dynamic_cast<const wxMemoryOutputStream*>(&s))
+        {
+            return MakeOwner<CMemFile>();
+        }
+        else if (dynamic_cast<const wxFFileInputStream*>(&s))
+        {
+            CB::string filename = static_cast<const wxFFileInputStream&>(s).GetFile()->GetName();
+            OwnerPtr<CMirrorFile> pFile = MakeOwner<MirrorFile>();
+            if (!pFile->Open(filename, CFile::modeRead | CFile::shareDenyWrite))
+            {
+                wxASSERT(!"open failed");
+                AfxThrowFileException(CFileException::genericException, GetLastError(), filename);
+            }
+            return pFile;
+        }
+        else if (dynamic_cast<const CB::TempFFileOutputStream*>(&s))
+        {
+            CB::string filename = static_cast<const CB::TempFFileOutputStream&>(s).GetFilePath() + ".mfc";
+            OwnerPtr<CMirrorFile> pFile = MakeOwner<MirrorFile>();
+            if (!pFile->Open(filename, CFile::modeCreate | CFile::modeWrite | CFile::shareDenyWrite))
+            {
+                wxASSERT(!"open failed");
+                AfxThrowFileException(/*CFileException::genericException*/CFileException::ErrnoToException(errno), GetLastError(), filename);
+            }
+            return pFile;
+        }
+        else
+        {
+            CbThrowBadCastException();
+        }
+    }
+
+    Archive::Archive(wxInputStream& pFile, unsigned nMode) :
+        mode(nMode | load),
+        mfcArchiveFile(NewFile(pFile)),
+        mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::load)
+    {
+        wxIStreamImpl = &pFile;
+    }
+
+    Archive::Archive(wxOutputStream& pFile, unsigned nMode) :
+        mode(nMode),
+        mfcArchiveFile(NewFile(pFile)),
+        mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::store)
+    {
+        wxOStreamImpl = &pFile;
+    }
+
+    Archive::~Archive()
+    {
+        if (Stream() && !(mode & bNoFlushOnDelete))
+        {
+            Close();
+        }
+        if (HANDLE(*mfcArchiveFile) != INVALID_HANDLE_VALUE)
+        {
+            mfcArchiveFile->Abort();
+        }
+    }
+
+    wxString Archive::GetFilePath() const
+    {
+        return CB::string(mfcArchive.GetFile()->GetFilePath());
+    }
+
+    uint64_t Archive::Tell() const
+    {
+        /* unfortunately, Flush() is non-const,
+            but this should be removed soon */
+        // ensure GetPosition() is current
+        const_cast<decltype(mfcArchive)&>(mfcArchive).Flush();
+        ULONGLONG retval = mfcArchive.GetFile()->GetPosition();
+        if (IsStoring())
+        {
+            wxASSERT(value_preserving_cast<uint64_t>(CheckedDeref(OStream()).TellO()) == retval);
+        }
+        else
+        {
+            wxASSERT(value_preserving_cast<uint64_t>(CheckedDeref(IStream()).TellI()) == retval);
+        }
+        return value_preserving_cast<uint64_t>(retval);
+    }
+
+    void Archive::Seek(uint64_t pos, wxSeekMode wxMode)
+    {
+        CFile::SeekPosition mfcMode;
+        switch (wxMode)
+        {
+            case wxFromStart:
+                mfcMode = CFile::begin;
+                break;
+            case wxFromCurrent:
+                mfcMode = CFile::current;
+                break;
+            case wxFromEnd:
+                mfcMode = CFile::end;
+                break;
+            default:
+                wxASSERT(!"bad mode");
+                return;
+        }
+        /* drop read-buffered data since next read
+            will be at a different file offset,
+            and write data at current file pointer before
+            changing it */
+        mfcArchive.Flush();
+        mfcArchive.GetFile()->Seek(value_preserving_cast<LONGLONG>(pos), mfcMode);
+        if (IsStoring())
+        {
+            CheckedDeref(OStream()).SeekO(value_preserving_cast<wxFileOffset>(pos), wxMode);
+        }
+        else
+        {
+            CheckedDeref(IStream()).SeekI(value_preserving_cast<wxFileOffset>(pos), wxMode);
+        }
+    }
+
+    size_t Archive::Read(void* lpBuf, size_t nMax)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        size_t retval = mfcArchive.Read(lpBuf, value_preserving_cast<UINT>(nMax));
+        if (nMax)
+        {
+            std::vector<byte> buf(nMax);
+            CheckedDeref(IStream()).Read(buf.data(), buf.size());
+            wxASSERT(IStream()->LastRead() == retval &&
+                        memcmp(lpBuf, buf.data(), retval) == 0);
+        }
+        return retval;
+    }
+
+    void Archive::EnsureRead(void* lpBuf, size_t nCount)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive.EnsureRead(lpBuf, value_preserving_cast<UINT>(nCount));
+        std::vector<byte> buf(nCount);
+        CB_VERIFY(CheckedDeref(IStream()).ReadAll(buf.data(), buf.size()) &&
+                    memcmp(lpBuf, buf.data(), buf.size()) == 0);
+    }
+
+    void Archive::Write(const void* lpBuf, size_t nMax)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive.Write(lpBuf, value_preserving_cast<UINT>(nMax));
+        if (nMax)
+        {
+            CB_VERIFY(CheckedDeref(OStream()).WriteAll(lpBuf, nMax));
+        }
+    }
+
+    void Archive::Close()
+    {
+        mfcArchive.Close();
+        if (IsStoring())
+        {
+            const std::vector<byte> mfcData = [this]()
+            {
+                const CB::string mirrorPath = [this]() -> CB::string
+                {
+                    MirrorFile* mirror = dynamic_cast<MirrorFile*>(&*mfcArchiveFile);
+                    if (!mirror)
+                    {
+                        return ""_cbstring;
+                    }
+                    const CB::string mirrorPath = mirror->GetMirrorPath();
+                    if (!mirrorPath.empty())
+                    {
+                        return mirrorPath;
+                    }
+                    return mirror->GetFilePath();
+                }();
+                if (!mirrorPath.empty())
+                {
+                    wxFile file(mirrorPath);
+                    std::vector<byte> retval(value_preserving_cast<size_t>(file.Length()));
+                    CB_VERIFY(value_preserving_cast<size_t>(file.Read(retval.data(), retval.size())) == retval.size());
+                    return retval;
+                }
+                else
+                {
+                    CMemFile& file = CheckedDeref(dynamic_cast<CMemFile*>(&*mfcArchiveFile));
+                    file.SeekToBegin();
+                    ULONGLONG len = file.GetLength();
+                    void* fileStart;
+                    void* fileMax;
+                    const UINT rc = file.GetBufferPtr(CMemFile::bufferRead, value_preserving_cast<UINT>(len), &fileStart, &fileMax);
+                    wxASSERT(rc == len && uintptr_t(fileMax) - uintptr_t(fileStart) == len);
+                    std::vector<byte> retval(value_preserving_cast<size_t>(len));
+                    memcpy(retval.data(), fileStart, retval.size());
+                    return retval;
+                }
+            }();
+
+            const std::vector<byte> testWxData = [this]()
+            {
+                const CB::string path = mfcArchiveFile->GetFilePath();
+                if (!path.empty())
+                {
+                    /* we don't have access to temp file path,
+                        so Close() to move the data to the path
+                        we know */
+                    TempFFileOutputStream& tempFileStream = CheckedDeref(dynamic_cast<TempFFileOutputStream*>(&*wxOStreamImpl));
+                    tempFileStream.Close();
+                    wxFile file(/*path - ".mfc"*/path.substr(0, path.w_size() - 4));
+                    std::vector<byte> retval(value_preserving_cast<size_t>(file.Length()));
+                    CB_VERIFY(value_preserving_cast<size_t>(file.Read(retval.data(), retval.size())) == retval.size());
+                    return retval;
+                }
+                else
+                {
+                    wxMemoryOutputStream& memStream = CheckedDeref(dynamic_cast<wxMemoryOutputStream*>(OStream()));
+                    std::vector<byte> retval(memStream.GetSize());
+                    if (!retval.empty())
+                    {
+                        CB_VERIFY(memStream.CopyTo(retval.data(), retval.size()) == retval.size());
+                    }
+                    return retval;
+                }
+            }();
+            wxASSERT(mfcData.size() == testWxData.size() &&
+                        memcmp(mfcData.data(), testWxData.data(), testWxData.size()) == 0);
+
+            wxOStreamImpl = nullptr;
+        }
+        else
+        {
+            wxIStreamImpl = nullptr;
+        }
+        mfcArchiveFile->Close();
+    }
+
+    Archive& Archive::operator<<(bool v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(bool& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    Archive& Archive::operator<<(unsigned char v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(unsigned char& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    Archive& Archive::operator<<(int16_t v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(int16_t& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    Archive& Archive::operator<<(uint16_t v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(uint16_t& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    Archive& Archive::operator<<(int32_t v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(int32_t& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    Archive& Archive::operator<<(uint32_t v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(uint32_t& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    Archive& Archive::operator<<(int64_t v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(int64_t& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    Archive& Archive::operator<<(uint64_t v)
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        mfcArchive << v;
+        CheckedDeref(OStream()) << v;
+        return *this;
+    }
+
+    Archive& Archive::operator>>(uint64_t& v)
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        mfcArchive >> v;
+        std::remove_reference_t<decltype(v)> test;
+        CheckedDeref(IStream()) >> test;
+        wxASSERT(test == v);
+        return *this;
+    }
+
+    const wxStreamBase* Archive::Stream() const
+    {
+        if (IsStoring())
+        {
+            return OStream();
+        }
+        else
+        {
+            return IStream();
+        }
+    }
+
+    const wxInputStream* Archive::IStream() const
+    {
+        if (IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::writeOnly, GetFilePath());
+        }
+        return wxIStreamImpl;
+    }
+
+    const wxOutputStream* Archive::OStream() const
+    {
+        if (!IsStoring())
+        {
+            AfxThrowArchiveException(CArchiveException::readOnly, GetFilePath());
+        }
+        return wxOStreamImpl;
+    }
+}

@@ -85,7 +85,7 @@ void CGpWinStateMgr::OnAnnotateWinStateElement(CWinStateElement& pWse, const wxF
 }
 
 // output direction of Serialize(CArchive&)
-void CGpWinStateMgr::GpSerializer::Store(CArchive& ar) const
+void CGpWinStateMgr::GpSerializer::Store(CB::Archive& ar) const
 {
     Serializer::Store(ar);
 
@@ -93,7 +93,7 @@ void CGpWinStateMgr::GpSerializer::Store(CArchive& ar) const
 }
 
 // input direction of Serialize(CArchive&)
-void CGpWinStateMgr::GpSerializer::Load(CArchive& ar)
+void CGpWinStateMgr::GpSerializer::Load(CB::Archive& ar)
 {
     Serializer::Load(ar);
 
@@ -207,9 +207,9 @@ void CGpWinStateMgr::GpSerializer::AfterSaveNotebooks()
         std::vector<std::byte> winstate;
         {
             bool bOK;
-            CMemFile file;
+            wxMemoryOutputStream file;
             {
-                CArchive ar(&file, CArchive::store);
+                CB::Archive ar(file);
                 CB::SetFeatures(ar, Features(features));
                 WinStateEvent event(frame, ar, false);
                 bOK = frame.ProcessWindowEvent(event) &&
@@ -220,12 +220,8 @@ void CGpWinStateMgr::GpSerializer::AfterSaveNotebooks()
             }
             if (bOK)
             {
-                file.SeekToBegin();
-                void* start;
-                void* max;
-                UINT len = file.GetBufferPtr(CMemFile::bufferRead, static_cast<UINT>(-1), &start, &max);
-                wxASSERT(static_cast<std::make_unsigned_t<ptrdiff_t>>(static_cast<std::byte*>(max) - static_cast<std::byte*>(start)) == len);
-                winstate.assign(static_cast<std::byte*>(start), static_cast<std::byte*>(max));
+                winstate.resize(file.GetSize());
+                file.CopyTo(winstate.data(), winstate.size());
             }
         }
         winstates[bid] = std::move(winstate);
@@ -389,9 +385,8 @@ void CGpWinStateMgr::GpSerializer::AfterLoad()
             view = &static_cast<CB::View&>(wnd);
         }
         wxWindow& frame = view->GetFrame();
-        // const_cast<> safe since file is only read
-        CMemFile file(const_cast<BYTE*>(reinterpret_cast<const BYTE*>(winstate.data())), value_preserving_cast<unsigned>(winstate.size()));
-        CArchive ar(&file, CArchive::load);
+        wxMemoryInputStream file(winstate.data(), winstate.size());
+        CB::Archive ar(file);
         CB::SetFeatures(ar, Features(features));
         WinStateEvent event(frame, ar, true);
         bool bOK = frame.ProcessWindowEvent(event) &&
@@ -402,14 +397,14 @@ void CGpWinStateMgr::GpSerializer::AfterLoad()
     }
 }
 
-void CGpWinStateMgr::GpSerializer::TabLayoutInfo::Store(CArchive& ar) const
+void CGpWinStateMgr::GpSerializer::TabLayoutInfo::Store(CB::Archive& ar) const
 {
     ar  << static_cast<const wxAuiDockLayoutInfo&>(*this)
         << boards
         << active;
 }
 
-void CGpWinStateMgr::GpSerializer::TabLayoutInfo::Load(CArchive& ar)
+void CGpWinStateMgr::GpSerializer::TabLayoutInfo::Load(CB::Archive& ar)
 {
     ar  >> static_cast<wxAuiDockLayoutInfo&>(*this)
         >> boards

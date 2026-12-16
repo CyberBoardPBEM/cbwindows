@@ -51,7 +51,7 @@ const int stepDelay = 800;          // 800 milliseconds
 /////////////////////////////////////////////////////////////////////
 // CMoveRecord methods....
 
-void CMoveRecord::Serialize(CArchive& ar)
+void CMoveRecord::Serialize(CB::Archive& ar)
 {
     // The type code is stored seperately and are reconstituted
     // by the object's constructor.
@@ -181,7 +181,7 @@ void CBoardPieceMove::DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const
 {
 }
 
-void CBoardPieceMove::Serialize(CArchive& ar)
+void CBoardPieceMove::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -319,7 +319,7 @@ void CTrayPieceMove::DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const
     pDoc.SelectTrayItem(pYGrp, m_pid);
 }
 
-void CTrayPieceMove::Serialize(CArchive& ar)
+void CTrayPieceMove::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -442,7 +442,7 @@ void CPieceSetSide::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
         pDoc.InvertPlayingPieceInTray(m_pid, m_flip, m_side, !m_forceMoveHidden, false);
 }
 
-void CPieceSetSide::Serialize(CArchive& ar)
+void CPieceSetSide::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -613,7 +613,7 @@ void CPieceSetFacing::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
         pDoc.ChangePlayingPieceFacingInTray(m_pid, m_nFacingDegCW);
 }
 
-void CPieceSetFacing::Serialize(CArchive& ar)
+void CPieceSetFacing::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -724,7 +724,7 @@ void CPieceSetOwnership::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
     }
 }
 
-void CPieceSetOwnership::Serialize(CArchive& ar)
+void CPieceSetOwnership::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -822,7 +822,7 @@ void CMarkerSetFacing::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
         ASSERT(FALSE);          // SHOULDN'T HAPPEN
 }
 
-void CMarkerSetFacing::Serialize(CArchive& ar)              // VER2.0 is first time used
+void CMarkerSetFacing::Serialize(CB::Archive& ar)              // VER2.0 is first time used
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -937,7 +937,7 @@ void CBoardMarkerMove::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
     }
 }
 
-void CBoardMarkerMove::Serialize(CArchive& ar)
+void CBoardMarkerMove::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -1031,7 +1031,7 @@ void CObjectDelete::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
     }
 }
 
-void CObjectDelete::Serialize(CArchive& ar)
+void CObjectDelete::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -1161,7 +1161,7 @@ void CObjectSetText::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
     }
 }
 
-void CObjectSetText::Serialize(CArchive& ar)
+void CObjectSetText::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -1324,7 +1324,7 @@ void CObjectLockdown::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
     }
 }
 
-void CObjectLockdown::Serialize(CArchive& ar)
+void CObjectLockdown::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -1397,7 +1397,7 @@ void CGameStateRcd::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
         pDoc.UpdateAllViews(NULL, CGamDocHint(HINT_GAMESTATEUSED));
 }
 
-void CGameStateRcd::Serialize(CArchive& ar)
+void CGameStateRcd::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (!ar.IsStoring())
@@ -1453,7 +1453,7 @@ void CMovePlotList::DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const
     pPBrd.SetPlotMoveMode(FALSE);
 }
 
-void CMovePlotList::Serialize(CArchive& ar)
+void CMovePlotList::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -1524,7 +1524,7 @@ void CMessageRcd::DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const
     pDoc.MsgSetMessageText(m_strMsg);
 }
 
-void CMessageRcd::Serialize(CArchive& ar)
+void CMessageRcd::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -1572,25 +1572,25 @@ void CEventMessageRcd::DoMoveCleanup(CGamDoc& pDoc, int nMoveWithinGroup) const
         pDoc.EventShowTrayNotification(m_nTray, m_pieceID, m_strMsg);
 }
 
-void CEventMessageRcd::Serialize(CArchive& ar)
+void CEventMessageRcd::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
     {
-        ar << (WORD)m_bIsBoardEvent;
+        ar << static_cast<uint16_t>(m_bIsBoardEvent);
         if (m_bIsBoardEvent)
         {
             ar << m_nBoard;
-            ar << value_preserving_cast<DWORD>(m_x);
-            ar << value_preserving_cast<DWORD>(m_y);
+            ar << value_preserving_cast<uint32_t>(m_x);
+            ar << value_preserving_cast<uint32_t>(m_y);
         }
         else
         {
             if (!CB::GetFeatures(ar).Check(ftrSizet64Bit))
             {
-                ar << value_preserving_cast<WORD>(m_nTray);
-                ar << value_preserving_cast<DWORD>(static_cast<PieceID::UNDERLYING_TYPE>(m_pieceID));
-                ar << (DWORD)0;
+                ar << value_preserving_cast<uint16_t>(m_nTray);
+                ar << value_preserving_cast<uint32_t>(static_cast<PieceID::UNDERLYING_TYPE>(m_pieceID));
+                ar << uint32_t(0);
             }
             else
             {
@@ -1602,9 +1602,9 @@ void CEventMessageRcd::Serialize(CArchive& ar)
     }
     else
     {
-        WORD wTmp;
-        DWORD dwTmp;
-        ar >> wTmp; m_bIsBoardEvent = (int)wTmp;
+        uint16_t wTmp;
+        uint32_t dwTmp;
+        ar >> wTmp; m_bIsBoardEvent = value_preserving_cast<int>(wTmp);
         if (m_bIsBoardEvent)
         {
             ar >> m_nBoard;
@@ -1672,7 +1672,7 @@ void CEventMessageRcd::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) cons
 
 /////////////////////////////////////////////////////////////////////
 
-void CCompoundMove::Serialize(CArchive& ar)
+void CCompoundMove::Serialize(CB::Archive& ar)
 {
     CMoveRecord::Serialize(ar);
     if (ar.IsStoring())
@@ -1731,14 +1731,14 @@ CMoveList::~CMoveList()
 
 OwnerPtr<CMoveList> CMoveList::CloneMoveList(CGamDoc& pDoc, const CMoveList& pMoveList)
 {
-    CMemFile memFile;
-    CArchive arStore(&memFile, CArchive::store);
+    wxMemoryOutputStream oMemFile;
+    CB::Archive arStore(oMemFile);
     arStore.m_pDocument = pDoc;
     pMoveList.Store(arStore);
     arStore.Close();
 
-    memFile.SeekToBegin();
-    CArchive arLoad(&memFile, CArchive::load);
+    wxMemoryInputStream iMemFile(oMemFile);
+    CB::Archive arLoad(iMemFile);
     arLoad.m_pDocument = pDoc;
     OwnerPtr<CMoveList> pNewMoveList = MakeOwner<CMoveList>();
     pNewMoveList->Load(arLoad);
@@ -2318,7 +2318,7 @@ void CMoveList::EndRecordingCompoundMove()
     }
 }
 
-void CMoveList::Store(CArchive& ar) const
+void CMoveList::Store(CB::Archive& ar) const
 {
     wxASSERT(m_nPlaybackLock == 0);
 
@@ -2368,7 +2368,7 @@ void CMoveList::Store(CArchive& ar) const
     }
 }
 
-void CMoveList::Load(CArchive& ar)
+void CMoveList::Load(CB::Archive& ar)
 {
     wxASSERT(ar.IsLoading());
     {

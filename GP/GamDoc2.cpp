@@ -57,41 +57,37 @@ static char THIS_FILE[] = __FILE__;
 void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
 {
     // Get history record.
-    ASSERT(nHistRec < m_pHistTbl->GetNumHistRecords());
+    wxASSERT(nHistRec < m_pHistTbl->GetNumHistRecords());
     CHistRecord& pHist = m_pHistTbl->GetHistRecord(nHistRec);
 
     // Get the output file name
     CB::string strFilter = CB::string::LoadString(IDS_GMOV_FILTER);
     CB::string strTitle = CB::string::LoadString(IDS_GMOV_ENTERNAME);
 
-    wxASSERT(!"TODO:");
-#if 0
-    CB::string szFName = GetPathName();
+    CB::string szFName = GetFilename();
     if (!szFName.empty())
     {
         szFName = SetFileExt(szFName, "gmv");
     }
 
-    CFileDialog dlg(FALSE, "gmv"_cbstring, !szFName.empty() ? szFName : NULL,
-        OFN_OVERWRITEPROMPT, strFilter, NULL, 0);
-    dlg.m_ofn.lpstrTitle = strTitle;
+    wxFileDialog dlg(&CB::GetMainWndWx(),
+                        strTitle,
+                        std::filesystem::path(szFName).parent_path().string(),
+                        std::filesystem::path(szFName).filename().string(),
+                        strFilter,
+                        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
 
-    if (dlg.DoModal() != IDOK)
+    if (dlg.ShowModal() != wxID_OK)
         return;
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(dlg.GetPathName(),
-        CFile::modeCreate | CFile::modeWrite | CFile::shareExclusive,
-        &fe))
+    CB::TempFFileOutputStream file(CB::string(dlg.GetPath()));
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, dlg.GetPathName());
-        AfxMessageBox(strErr, MB_OK | MB_ICONEXCLAMATION);
+        // wx reports error (asynchronously) automatically
         return;
     }
-    CArchive ar(&file, CArchive::store | CArchive::bNoFlushOnDelete);
-    ar.m_pDocument = this;
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
+    ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
     TRY
@@ -105,10 +101,8 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
     }
     CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
     }
     END_CATCH_ALL
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -150,23 +144,16 @@ void CGamDoc::SaveRecordedMoves()
     CHistRecord* pHist = new CHistRecord;
     pHist->m_strTitle = dlg2.m_strTitle;
     pHist->m_strDescr = dlg2.m_strDesc;
-    pHist->m_timeCreated = CTime::GetCurrentTime();
+    pHist->m_timeCreated = wxDateTime::Now();
     pHist->m_timeAbsorbed = pHist->m_timeCreated;
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(dlg.GetFilename(),
-        CFile::modeCreate | CFile::modeWrite | CFile::shareExclusive,
-        &fe))
+    CB::TempFFileOutputStream file(dlg.GetPath());
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, dlg.GetFilename());
-        wxMessageBox(strErr,
-                        CB::GetAppName(),
-                        wxOK | wxICON_EXCLAMATION);
+        // wx reports error (asynchronously) automatically
         return;
     }
-    CArchive ar(&file, CArchive::store | CArchive::bNoFlushOnDelete);
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
@@ -185,7 +172,6 @@ void CGamDoc::SaveRecordedMoves()
     }
     CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
         return;
     }
     END_CATCH_ALL

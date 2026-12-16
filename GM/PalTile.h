@@ -51,7 +51,7 @@ public:
 public:
     void UpdatePaletteContents();
 
-    void Serialize(CArchive &ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation
 protected:

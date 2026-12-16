@@ -1,6 +1,6 @@
 // MoveHist.cpp
 //
-// Copyright (c) 1994-2020 By Dale L. Larson, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -44,7 +44,7 @@ void CHistoryTable::Clear()
     clear();
 }
 
-void CHistoryTable::Serialize(CArchive& ar)
+void CHistoryTable::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -87,19 +87,19 @@ void CHistoryTable::Serialize(CArchive& ar)
 CHistRecord::CHistRecord()
 {
     m_nGamFileVersion = NumVersion(fileGamVerMajor, fileGamVerMinor);
-    m_dwFilePos = 0;
+    m_dwFilePos = uint32_t(0);
     m_pMList = nullptr;
 }
 
-void CHistRecord::Serialize(CArchive& ar)
+void CHistRecord::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
         if (CB::GetVersion(ar) <= NumVersion(3, 10))
         {
-            __time32_t ttime = static_cast<__time32_t>(m_timeCreated.GetTime());
+            __time32_t ttime = static_cast<__time32_t>(m_timeCreated.GetTicks());
             ar << static_cast<__int32>(ttime);
-            ttime = static_cast<__time32_t>(m_timeAbsorbed.GetTime());
+            ttime = static_cast<__time32_t>(m_timeAbsorbed.GetTicks());
             ar << static_cast<__int32>(ttime);
         }
         else
@@ -140,8 +140,8 @@ void CHistRecord::Serialize(CArchive& ar)
             ar >> m_dwFilePos;
             if (CGamDoc::GetLoadingVersion() >= NumVersion(0, 59))
             {
-                DWORD dwTmp;
-                ar >> dwTmp; m_nGamFileVersion = (int)dwTmp;
+                uint32_t dwTmp;
+                ar >> dwTmp; m_nGamFileVersion = static_cast<int>(dwTmp);
             }
             else
             {

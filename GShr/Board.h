@@ -109,7 +109,7 @@ public:
     virtual void Draw(wxDC& pDC, const wxRect& pDrawRct, TileScale eScale,
         int nApplyVisible = -1);
     // ------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 // Implementation
 protected:
     // Saved in file...
@@ -192,7 +192,7 @@ public:
     virtual void Draw(wxDC& pDC, const wxRect& pDrawRct, TileScale eScale,
         int nCellBorder = -1, int nApplyVisible = -1);// -1 means use internal
     // ------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
 // Implementation
 protected:
@@ -280,7 +280,7 @@ public:
     {
         return static_cast<BoardID::UNDERLYING_TYPE>(m_nNextSerialNumber) >= size_t(0xFFFF);
     }
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 protected:
     // Saved in file...
     BoardID m_nNextSerialNumber;    // Should be 1 or greater

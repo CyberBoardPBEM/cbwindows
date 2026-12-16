@@ -1,6 +1,6 @@
 // WStateGp.h - classes used to manage player program window state.
 //
-// Copyright (c) 1994-2020 By Dale L. Larson, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -52,9 +52,9 @@ private:
         using Serializer::Serializer;
 
         // output direction of Serialize(CArchive&)
-        void Store(CArchive& ar) const override;
+        void Store(CB::Archive& ar) const override;
         // input direction of Serialize(CArchive&)
-        void Load(CArchive& ar) override;
+        void Load(CB::Archive& ar) override;
 
         // AuiSerializer
         // Called to save information about a single tab control in the given
@@ -107,12 +107,12 @@ private:
 
             /* inline because an implementation in the global
                 namespace can't refer to private class */
-            friend CArchive& operator<<(CArchive& ar, const TabLayoutInfo& info)
+            friend CB::Archive& operator<<(CB::Archive& ar, const TabLayoutInfo& info)
             {
                 info.Store(ar);
                 return ar;
             }
-            friend CArchive& operator>>(CArchive& ar, TabLayoutInfo& info)
+            friend CB::Archive& operator>>(CB::Archive& ar, TabLayoutInfo& info)
             {
                 info.Load(ar);
                 return ar;
@@ -120,9 +120,9 @@ private:
 
         private:
             // impl <<
-            void Store(CArchive& ar) const;
+            void Store(CB::Archive& ar) const;
             // impl >>
-            void Load(CArchive& ar);
+            void Load(CB::Archive& ar);
         };
         std::vector<TabLayoutInfo> tabLayoutInfos;
         class less

@@ -694,7 +694,7 @@ std::vector<wxColour> CColorPalette::CustomColorsAllocate()
 }
 
 /* static */
-void CColorPalette::CustomColorsSerialize(CArchive& ar, std::vector<wxColour>& pCustColors)
+void CColorPalette::CustomColorsSerialize(CB::Archive& ar, std::vector<wxColour>& pCustColors)
 {
     wxColour* crTbl = pCustColors.data();
     if (ar.IsStoring())

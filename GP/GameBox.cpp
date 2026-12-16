@@ -61,9 +61,9 @@ int             CGameBox::c_gbxFileVersion = 0;
 
 CGameBox::CGameBox()
 {
-    m_dwMajorRevs = 0;
-    m_dwMinorRevs = 0;
-    m_nBitsPerPixel = 0;
+    m_dwMajorRevs = uint32_t(0);
+    m_dwMinorRevs = uint32_t(0);
+    m_nBitsPerPixel = uint32_t(0);
 }
 
 //////////////////////////////////////////////////////////////////
@@ -71,16 +71,14 @@ CGameBox::CGameBox()
 BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& strErr,
     DWORD dwGbxID)
 {
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(pszPathName, CFile::modeRead | CFile::shareDenyWrite, &fe))
+    wxFFileInputStream file(pszPathName);
+    if (!file.IsOk())
     {
-        strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, pszPathName);
-        return FALSE;
+        // wx reports error (asynchronously) automatically
+        return false;
     }
 
-    CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = pDoc;
     ar.m_bForceFlat = FALSE;
 
@@ -107,22 +105,19 @@ BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& st
         {
             try
             {
-                ar.Flush();     // ensure GetPosition() is current
-                uint64_t offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+                uint64_t offsetOffsetFeatureTable = ar.Tell();
                 uint64_t offsetFeatureTable;
                 ar >> offsetFeatureTable;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetFeatureTable), CFile::begin);
+                ar.Seek(offsetFeatureTable, wxFromStart);
                 ar >> fileFeatures;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+                ar.Seek(offsetOffsetFeatureTable, wxFromStart);
                 uint64_t dummy;
                 ar >> dummy;
-                ASSERT(dummy == offsetFeatureTable);
+                wxASSERT(dummy == offsetFeatureTable);
             }
             catch (...)
             {
-                ASSERT(!"exception");
+                wxASSERT(!"exception");
                 // report file too new
                 verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor + 1);
             }
@@ -214,17 +209,14 @@ BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& st
         // We don't need what follows the markers so just close the gamebox file.
 
         ar.Close();
-        file.Close();
     }
     CATCH(CMemoryException, e)
     {
-        file.Abort();       // Will not throw an exception
         strErr = CB::string::LoadString(IDS_ERR_GBXNOMEM);
         return FALSE;
     }
     AND_CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
         strErr = CB::string::LoadString(IDS_ERR_GBXREAD);
         return FALSE;
     }

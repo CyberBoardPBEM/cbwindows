@@ -29,7 +29,7 @@
 #define new DEBUG_NEW
 #endif
 
-void WriteArchivePoints(CArchive& ar, const std::vector<wxPoint>& pPnts)
+void WriteArchivePoints(CB::Archive& ar, const std::vector<wxPoint>& pPnts)
 {
     for (size_t i = size_t(0) ; i < pPnts.size() ; ++i)
     {
@@ -38,7 +38,7 @@ void WriteArchivePoints(CArchive& ar, const std::vector<wxPoint>& pPnts)
     }
 }
 
-void ReadArchivePoints(CArchive& ar, std::vector<wxPoint>& pPnts)
+void ReadArchivePoints(CB::Archive& ar, std::vector<wxPoint>& pPnts)
 {
     for (size_t i = size_t(0) ; i < pPnts.size() ; ++i)
     {

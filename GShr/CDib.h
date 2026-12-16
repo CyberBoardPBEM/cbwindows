@@ -1,6 +1,6 @@
 // CDib.h
 //
-// Copyright (c) 1994-2024 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -90,12 +90,12 @@ private:
     wxImage m_wximg;
     int   m_nCompressLevel;
     // ---------- //
-    friend CArchive& AFXAPI operator<<(CArchive& ar, const CDib& dib);
-    friend CArchive& AFXAPI operator>>(CArchive& ar, CDib& dib);
-    friend CArchive& WriteRGB565Zlib(CArchive& ar, const CDib& dib);
-    friend CArchive& WriteImgBMPZlib(CArchive& ar, const CDib& dib);
-    friend CArchive& ReadRGB565Zlib(CArchive& ar, CDib& dib);
-    friend CArchive& ReadImgBMPZlib(CArchive& ar, CDib& dib);
+    friend CB::Archive& AFXAPI operator<<(CB::Archive& ar, const CDib& dib);
+    friend CB::Archive& AFXAPI operator>>(CB::Archive& ar, CDib& dib);
+    friend CB::Archive& WriteRGB565Zlib(CB::Archive& ar, const CDib& dib);
+    friend CB::Archive& WriteImgBMPZlib(CB::Archive& ar, const CDib& dib);
+    friend CB::Archive& ReadRGB565Zlib(CB::Archive& ar, CDib& dib);
+    friend CB::Archive& ReadImgBMPZlib(CB::Archive& ar, CDib& dib);
 };
 
 #endif

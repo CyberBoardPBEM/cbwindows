@@ -1,6 +1,6 @@
 // VwPrjgbx.cpp : implementation file
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -875,18 +875,18 @@ void CGbxProjView::OnEditCopy(wxCommandEvent& /*event*/)
     wxBusyCursor busyCursor;
     TRY
     {
-        CMemFile file;
-        CArchive ar(&file, CArchive::store);
+        wxMemoryOutputStream file;
+        CB::Archive ar(file);
         pTMgr.CopyTileImagesToArchive(ar, tidtbl);
         ar.Close();
 
-        CMemFile file2;
-        CArchive ar2(&file2, CArchive::store);
+        wxMemoryOutputStream file2;
+        CB::Archive ar2(file2);
         ar2 << tidtbl;
         ar2.Close();
 
-        CMemFile file3;
-        CArchive ar3(&file3, CArchive::store);
+        wxMemoryOutputStream file3;
+        CB::Archive ar3(file3);
         ar3 << value_preserving_cast<uintptr_t>(pDoc.GetGameBoxID());
         ar3 << value_preserving_cast<uintptr_t>(wxGetProcessId());// To distinguish between same GBox in other files
         ar3.Close();
@@ -904,17 +904,17 @@ void CGbxProjView::OnEditCopy(wxCommandEvent& /*event*/)
         std::unique_ptr<wxCustomDataObject> tiles(new CustomDataObjectFree(CF_TILEIMAGES));
         // paranoid about undefined order of function arg eval
         size_t len = value_preserving_cast<size_t>(file.GetLength());
-        tiles->TakeData(len, file.Detach());
+        tiles->SetData(len, file.GetOutputStreamBuffer()->GetBufferStart());
 
         std::unique_ptr<wxCustomDataObject> tids(new CustomDataObjectFree(CF_TIDLIST));
         // paranoid about undefined order of function arg eval
         len = value_preserving_cast<size_t>(file2.GetLength());
-        tids->TakeData(len, file2.Detach());
+        tids->SetData(len, file2.GetOutputStreamBuffer()->GetBufferStart());
 
         std::unique_ptr<wxCustomDataObject> gbox(new CustomDataObjectFree(CF_GBOXID));
         // paranoid about undefined order of function arg eval
         len = value_preserving_cast<size_t>(file3.GetLength());
-        gbox->TakeData(len, file3.Detach());
+        gbox->SetData(len, file3.GetOutputStreamBuffer()->GetBufferStart());
 
         std::unique_ptr<wxDataObjectComposite> compos(new wxDataObjectComposite);
         compos->Add(tiles.release());
@@ -950,21 +950,20 @@ void CGbxProjView::OnEditPaste(wxCommandEvent& event)
     wxBusyCursor busyCursor;
     TRY
     {
-        CMemFile file;
         std::vector<TileID> tidtbl;
         LockWxClipboard lockClipbd(std::try_to_lock);
         if (lockClipbd)
         {
             wxCustomDataObject tiles(CF_TILEIMAGES);
-            ASSERT(wxTheClipboard->GetData(tiles));
-            file.Attach(static_cast<BYTE*>(tiles.GetData()), value_preserving_cast<UINT>(tiles.GetDataSize()));
-            lockClipbd.Unlock();
+            CB_VERIFY(wxTheClipboard->GetData(tiles));
+            wxMemoryInputStream file(tiles.GetData(), tiles.GetDataSize());
 
-            CArchive ar(&file, CArchive::load);
+            CB::Archive ar(file);
             int nCurSel = m_listTiles->GetTopSelectedItem();
             size_t nCurSel2 = nCurSel == wxNOT_FOUND ? Invalid_v<size_t> : value_preserving_cast<size_t>(nCurSel);
             pTMgr.CreateTilesFromTileImageArchive(ar, nGrp, &tidtbl, nCurSel2);
             ar.Close();
+            lockClipbd.Unlock();
         }
         DoUpdateTileList();
         pDoc.NotifyTileDatabaseChange();
@@ -1001,7 +1000,6 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
     wxBusyCursor busyCursor;
     TRY
     {
-        CMemFile file;
         LockWxClipboard lockClipbd(std::try_to_lock);
         if (lockClipbd)
         {
@@ -1010,7 +1008,7 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
 
             // First check if the tid list is ours....
             wxCustomDataObject gbox(CF_GBOXID);
-            wxASSERT(wxTheClipboard->GetData(gbox));
+            CB_VERIFY(wxTheClipboard->GetData(gbox));
             uintptr_t* pGBoxID = static_cast<uintptr_t*>(gbox.GetData());
             uintptr_t dwGBoxID = pGBoxID[0];
             uintptr_t dwProcID = pGBoxID[1];
@@ -1020,14 +1018,14 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
             {
                 // It's our stuff alright!
                 wxCustomDataObject tids(CF_TIDLIST);
-                wxASSERT(wxTheClipboard->GetData(tids));
-                file.Attach(static_cast<BYTE*>(tids.GetData()), value_preserving_cast<UINT>(tids.GetDataSize()));
-                lockClipbd.Unlock();
+                CB_VERIFY(wxTheClipboard->GetData(tids));
+                wxMemoryInputStream file(tids.GetData(), tids.GetDataSize());
 
-                CArchive ar(&file, CArchive::load);
+                CB::Archive ar(file);
                 std::vector<TileID> tidtbl;
                 ar >> tidtbl;
                 ar.Close();
+                lockClipbd.Unlock();
                 int nCurSel = m_listTiles->GetTopSelectedItem();
                 size_t nCurSel2 = nCurSel == LB_ERR ? Invalid_v<size_t> : value_preserving_cast<size_t>(nCurSel);
                 pTMgr.MoveTileIDsToTileSet(nGrp, tidtbl, nCurSel2);
@@ -1060,7 +1058,7 @@ void CGbxProjView::OnUpdateEditMove(wxUpdateUIEvent& pCmdUI)
         {
             // First check if the tid list is ours....
             wxCustomDataObject gbox(CF_GBOXID);
-            wxASSERT(wxTheClipboard->GetData(gbox));
+            CB_VERIFY(wxTheClipboard->GetData(gbox));
             uintptr_t* pGBoxID = static_cast<uintptr_t*>(gbox.GetData());
             uintptr_t dwGBoxID = pGBoxID[0];
             uintptr_t dwProcID = pGBoxID[1];
@@ -1112,18 +1110,13 @@ void CGbxProjView::OnProjectSaveTileFile(wxCommandEvent& /*event*/)
     wxBusyCursor busyCursor;
     TRY
     {
-        CFile file;
-        CFileException fe;
-
-        if (!file.Open(dlg.GetPath(),
-            CFile::modeCreate | CFile::modeWrite, &fe))
+        CB::TempFFileOutputStream file(dlg.GetPath());
+        if (!file.IsOk())
         {
-            wxMessageBox(CB::string::LoadString(IDP_ERR_GTLBCREATE),
-                        CB::GetAppName(),
-                        wxICON_EXCLAMATION);
+            // wx reports error (asynchronously) automatically
             return;
         }
-        CArchive ar(&file, CArchive::store);
+        CB::Archive ar(file);
         ar.Write(FILEGTLSIGNATURE, 4);
         // TODO:  if new format ever needed, use Features
         ar << (WORD)NumVersion(fileGtlVerMajor, fileGtlVerMinor);
@@ -1166,23 +1159,17 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
     if (dlg.ShowModal() != wxID_OK)
         return;
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(dlg.GetPath(), CFile::modeRead | CFile::shareDenyWrite,
-        &fe))
+    wxFFileInputStream file(dlg.GetPath());
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, dlg.GetPath());
-        wxMessageBox(strErr,
-                    CB::GetAppName(),
-                    wxOK | wxICON_EXCLAMATION);
+        // wx reports error (asynchronously) automatically
         return;
     }
 
     wxBusyCursor busyCursor;
     TRY
     {
-        CArchive ar(&file, CArchive::load);
+        CB::Archive ar(file);
         BYTE chSig[4];
         if (ar.Read(chSig, 4) != 4)
             AfxThrowMemoryException();

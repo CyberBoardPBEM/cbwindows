@@ -253,7 +253,7 @@ CGamDoc::CGamDoc() :
 
     m_pPlayerMgr = NULL;
     m_dwCurrentPlayer = OWNER_MASK_SPECTATOR;
-    m_dwPlayerHash = 0;
+    m_dwPlayerHash = uint32_t(0);
 
     m_bSimulateSpectator = FALSE;
 }
@@ -450,7 +450,7 @@ bool CGamDoc::DeleteContents()
 
     m_pPlayerMgr = NULL;
     m_dwCurrentPlayer = OWNER_MASK_SPECTATOR;
-    m_dwPlayerHash = 0;
+    m_dwPlayerHash = uint32_t(0);
     m_strPlayerFileDescr.clear();
 
     m_bSimulateSpectator = FALSE;
@@ -465,12 +465,12 @@ bool CGamDoc::DeleteContents()
 // behaviour.
 bool CGamDoc::DoSaveDocument(const wxString& file)
 {
-    return mfcDoc->CDocument::OnSaveDocument(file);
+    return mfcDoc->OnSaveDocument(file);
 }
 
 bool CGamDoc::DoOpenDocument(const wxString& file)
 {
-    return mfcDoc->CDocument::OnOpenDocument(file);
+    return mfcDoc->OnOpenDocument(file);
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -679,15 +679,15 @@ BOOL CGamDoc::OnNewScenario()
     CB::string strFilter = CB::string::LoadString(IDS_GBOX_FILTER);
     CB::string strTitle = CB::string::LoadString(IDS_GBOX_SELECT);
 
-    CFileDialog dlg(TRUE, NULL, NULL, OFN_HIDEREADONLY|OFN_PATHMUSTEXIST,
-        strFilter, NULL, 0);
-    dlg.m_ofn.lpstrTitle = strTitle;
+    wxFileDialog dlg(&CB::GetMainWndWx(), strTitle,
+                    wxEmptyString, wxEmptyString,
+                    strFilter, wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
-    if (dlg.DoModal() != IDOK)
+    if (dlg.ShowModal() != wxID_OK)
         return FALSE;
 
-    m_strGBoxFile = dlg.GetFileName();
-    CB::string strGBoxPath = dlg.GetPathName();
+    m_strGBoxFile = dlg.GetFilename();
+    CB::string strGBoxPath = dlg.GetPath();
 
     // Load gamebox using archival procedures.
 
@@ -748,29 +748,23 @@ BOOL CGamDoc::OnNewGame()
     CB::string strFilter = CB::string::LoadString(IDS_GSCN_FILTER);
     CB::string strTitle = CB::string::LoadString(IDS_GSCN_SELECT);
 
-    CFileDialog dlg(TRUE, NULL, NULL, OFN_HIDEREADONLY|OFN_PATHMUSTEXIST,
-        strFilter, NULL, 0);
-    dlg.m_ofn.lpstrTitle = strTitle;
+    wxFileDialog dlg(&CB::GetMainWndWx(), strTitle,
+                    wxEmptyString, wxEmptyString,
+                    strFilter, wxFD_OPEN | wxFD_FILE_MUST_EXIST);
 
-    if (dlg.DoModal() != IDOK)
+    if (dlg.ShowModal() != wxID_OK)
         return FALSE;
 
     // Load game scenario using serialize procedures.
 
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(dlg.GetPathName(), CFile::modeRead | CFile::shareDenyWrite,
-        &fe))
+    wxFFileInputStream file(CB::string(dlg.GetPath()));
+    if (!file.IsOk())
     {
-        CB::string strErr = AfxFormatString1(AFX_IDP_FAILED_TO_OPEN_DOC, dlg.GetPathName());
-        wxMessageBox(strErr,
-                        CB::GetAppName(),
-                        wxOK | wxICON_EXCLAMATION);
-        return FALSE;
+        // wx reports error (asynchronously) automatically
+        return false;
     }
 
-    CArchive ar(&file, CArchive::load | CArchive::bNoFlushOnDelete);
+    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
     ar.m_pDocument = *this;
     ar.m_bForceFlat = FALSE;
 
@@ -778,7 +772,7 @@ BOOL CGamDoc::OnNewGame()
     wxBusyCursor busyCursor;
     TRY
     {
-        m_strTmpPathName = dlg.GetPathName();
+        m_strTmpPathName = dlg.GetPath();
         m_bScenario = TRUE;             // Fake out shared code
         SerializeScenario(ar);
         m_bScenario = FALSE;
@@ -786,7 +780,6 @@ BOOL CGamDoc::OnNewGame()
     }
     CATCH_ALL(e)
     {
-        file.Abort();       // Will not throw an exception
         return FALSE;
     }
     END_CATCH_ALL
@@ -811,19 +804,22 @@ BOOL CGamDoc::OnNewGame()
         // Prompt for a base file name...
         CB::string strExt = CB::string::LoadString(IDS_GAME_FILTER);
         CB::string strTitle = CB::string::LoadString(IDS_GAME_SELECT_ROOT_NAME);
-        CFileDialog dlg(FALSE, "gam"_cbstring, NULL, OFN_HIDEREADONLY, strExt, NULL, 0);
-        dlg.m_ofn.lpstrTitle = strTitle;
+        wxFileDialog dlg(&CB::GetMainWndWx(),
+                            strTitle,
+                            wxEmptyString, wxEmptyString,
+                            strExt,
+                            wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
 
-        if (dlg.DoModal() == IDOK)
+        if (dlg.ShowModal() == wxID_OK)
         {
             CB::string strFileList;
 
-            CB::string strBaseName = dlg.GetPathName();
+            CB::string strBaseName = dlg.GetPath();
             size_t nPos = strBaseName.rfind('.');
             strBaseName = strBaseName.substr(size_t(0), nPos);
 
             CB::string strExists;
-            if (CheckIfPlayerFilesExist(strBaseName, dlg.GetFileExt(),
+            if (CheckIfPlayerFilesExist(strBaseName, CB::GetFileExt(dlg),
                 dlgMultiplay.m_bCreateReferee, strExists))
             {
                 CB::string strWarn = CB::string::Format(IDS_WARN_PLAYER_FILES_EXIST, strExists);
@@ -859,7 +855,7 @@ BOOL CGamDoc::OnNewGame()
                 PlayerId id(i);
                 CB::string strPlayName;
                 strPlayName = (*m_pPlayerMgr)[id].m_strName;
-                CB::string strFName = strBaseName + "-" + strPlayName + "." + dlg.GetFileExt();
+                CB::string strFName = strBaseName + "-" + strPlayName + "." + CB::GetFileExt(dlg);
 
                 m_strPlayerFileDescr = strGamInfo + "@" + strFName;  // For hash check and calc
                 m_dwCurrentPlayer = CPlayerManager::GetMaskFromPlayerNum(id);
@@ -874,7 +870,7 @@ BOOL CGamDoc::OnNewGame()
 
             CB::string strSpec = CB::string::LoadString(IDS_GAME_SPECTATOR);
 
-            CB::string strFName = strBaseName + strSpec + dlg.GetFileExt();
+            CB::string strFName = strBaseName + strSpec + CB::GetFileExt(dlg);
 
             m_strPlayerFileDescr = strGamInfo + "@" + strFName; // For hash check and calc
             m_dwCurrentPlayer = OWNER_MASK_SPECTATOR;
@@ -891,7 +887,7 @@ BOOL CGamDoc::OnNewGame()
             {
                 CB::string strReferee = CB::string::LoadString(IDS_GAME_REFEREE);
 
-                strFName = strBaseName + strReferee + dlg.GetFileExt();
+                strFName = strBaseName + strReferee + CB::GetFileExt(dlg);
 
                 m_strPlayerFileDescr = strGamInfo + "@" + strFName;// For hash check and calc
                 m_dwCurrentPlayer = PLAYER_REFEREE_FLAG | OWNER_MASK_REFEREE;
@@ -982,25 +978,20 @@ BOOL CGamDoc::CheckIfPlayerFilesExist(const CB::string& strBaseName, const CB::s
 
 BOOL CGamDoc::DoSaveGameFile(const CB::string& pszFileName)
 {
-    CFile file;
-    CFileException fe;
-
-    if (!file.Open(pszFileName, CFile::modeCreate |
-        CFile::modeReadWrite | CFile::shareExclusive, &fe))
+    CB::TempFFileOutputStream file(pszFileName);
+    if (!file.IsOk())
     {
-        mfcDoc->ReportSaveLoadException(pszFileName, &fe,
-            FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
-        return FALSE;
+        // wx reports error (asynchronously) automatically
+        return false;
     }
 
-    CArchive saveArchive(&file, CArchive::store | CArchive::bNoFlushOnDelete);
+    CB::Archive saveArchive(file, CB::Archive::bNoFlushOnDelete);
     saveArchive.m_pDocument = *this;
     saveArchive.m_bForceFlat = FALSE;
     TRY
     {
         // Make sure we start at the start of the file
-        saveArchive.Flush();
-        file.Seek(0, CFile::begin);
+        saveArchive.Seek(0, wxFromStart);
         Serialize(saveArchive);     // save me
         saveArchive.Close();
     }
@@ -1237,7 +1228,7 @@ void CGamDoc::OnDebugMoveList(wxCommandEvent& /*event*/)
     if (dlg.ShowModal() == wxID_OK)
     {
         CFile file;
-        if (file.Open(dlg.GetFilename(), CFile::modeWrite | CFile::modeCreate))
+        if (file.Open(dlg.GetPath(), CFile::modeWrite | CFile::modeCreate))
         {
             pMoveList->DumpToTextFile(*this, file);
             file.Close();
@@ -1258,7 +1249,7 @@ void CGamDoc::OnDebugPieceTable(wxCommandEvent& /*event*/)
     if (dlg.ShowModal() == wxID_OK)
     {
         CFile file;
-        if (file.Open(dlg.GetFilename(), CFile::modeWrite | CFile::modeCreate))
+        if (file.Open(dlg.GetPath(), CFile::modeWrite | CFile::modeCreate))
         {
             m_pPTbl->DumpToTextFile(file);
             file.Close();
@@ -1823,7 +1814,7 @@ void CGamDoc::OnFileLoadMoveFile()
 
     if (!DiscardCurrentRecording(TRUE))
         return;
-    LoadAndActivateMoveFile(dlg.GetFilename());
+    LoadAndActivateMoveFile(dlg.GetPath());
 }
 
 void CGamDoc::OnUpdateFileLoadMoveFile(wxUpdateUIEvent& pCmdUI)
@@ -1900,7 +1891,7 @@ void CGamDoc::OnFileSaveGameAsScenario(wxCommandEvent& /*event*/)
     DWORD dwScenarioID = m_dwScenarioID;    // Cache scenario ID
 
     m_strPlayerFileDescr.clear();
-    m_dwPlayerHash = 0;
+    m_dwPlayerHash = uint32_t(0);
     m_dwCurrentPlayer = OWNER_MASK_SPECTATOR;
     m_dwScenarioID = IssueScenarioID();     // Create new scenario ID
 
@@ -2239,5 +2230,96 @@ void CGamDoc::OnFileChangeGameOwner(wxCommandEvent& /*event*/)
 void CGamDoc::OnUpdateFileChangeGameOwner(wxUpdateUIEvent& pCmdUI)
 {
     pCmdUI.Enable(HasPlayers() && !IsCurrentPlayerReferee());
+}
+
+// copied from MFC source, but changed to use CB::Archive
+// TODO:  replace this
+#define DELETE_EXCEPTION(e) do { if(e) { e->Delete(); } } while (0)
+BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
+{
+#ifdef _DEBUG
+    if (IsModified())
+        TRACE(traceAppMsg, 0, "Warning: OnOpenDocument replaces an unsaved document.\n");
+#endif
+
+    ENSURE(lpszPathName);
+
+    wxFFileInputStream pFile(lpszPathName);
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    DeleteContents();
+    SetModifiedFlag();  // dirty during de-serialize
+
+    CB::Archive loadArchive(pFile, CB::Archive::bNoFlushOnDelete);
+    loadArchive.m_pDocument = this;
+    loadArchive.m_bForceFlat = FALSE;
+    TRY
+    {
+        CWaitCursor wait;
+        if (pFile.GetLength() != 0)
+            wxDoc->Serialize(loadArchive);     // load me
+        loadArchive.Close();
+    }
+    CATCH_ALL(e)
+    {
+        DeleteContents();   // remove failed contents
+
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, e,
+                FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
+        }
+        END_TRY
+        DELETE_EXCEPTION(e);
+        return FALSE;
+    }
+    END_CATCH_ALL
+
+    SetModifiedFlag(FALSE);     // start off with unmodified
+
+    return TRUE;
+}
+
+BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
+{
+    ENSURE(lpszPathName);
+
+    CB::TempFFileOutputStream pFile(lpszPathName);
+
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    CB::Archive saveArchive(pFile, CB::Archive::bNoFlushOnDelete);
+    saveArchive.m_pDocument = this;
+    saveArchive.m_bForceFlat = FALSE;
+    TRY
+    {
+        CWaitCursor wait;
+        wxDoc->Serialize(saveArchive);     // save me
+        saveArchive.Close();
+    }
+    CATCH_ALL(e)
+    {
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, e,
+                TRUE, AFX_IDP_FAILED_TO_SAVE_DOC);
+        }
+        END_TRY
+        DELETE_EXCEPTION(e);
+        return FALSE;
+    }
+    END_CATCH_ALL
+
+    SetModifiedFlag(FALSE);     // back to unmodified
+
+    return TRUE;        // success
 }
 

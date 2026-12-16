@@ -112,12 +112,12 @@ inline PlayerMask operator|(const PlayerMask& l, const PlayerMask& r)
     return PlayerMask(static_cast<uint32_t>(l) | static_cast<uint32_t>(r));
 }
 
-inline CArchive& operator<<(CArchive& ar, const PlayerMask& m)
+inline CB::Archive& operator<<(CB::Archive& ar, const PlayerMask& m)
 {
     return ar << static_cast<uint32_t>(m);
 }
 
-inline CArchive& operator>>(CArchive& ar, PlayerMask& m)
+inline CB::Archive& operator>>(CB::Archive& ar, PlayerMask& m)
 {
     return ar >> reinterpret_cast<uint32_t&>(m);
 }
@@ -151,7 +151,7 @@ struct Player
     Player() { m_seqNum = uint32_t(0); }
     Player(CB::string pszName) { m_strName = std::move(pszName); m_seqNum = uint32_t(0); }
 
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 };
 
 class CPlayerManager : private std::vector<Player>
@@ -183,7 +183,7 @@ public:
     static PlayerId GetPlayerNumFromMask(PlayerMask dwMask);
     static bool IsReferee(PlayerMask dwMask) { return bool(dwMask & PLAYER_REFEREE_FLAG); }
 
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 };
 
 #endif

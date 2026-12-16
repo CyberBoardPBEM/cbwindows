@@ -115,7 +115,7 @@ void CGameState::Clear()
     m_pPTbl = NULL;
 }
 
-void CGameState::Serialize(CArchive& ar)
+void CGameState::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

@@ -474,7 +474,7 @@ void CTrayPalette::OnGetDragSize(GetDragSizeEvent& event)
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CTrayPalette::Serialize(CArchive& ar)
+void CTrayPalette::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

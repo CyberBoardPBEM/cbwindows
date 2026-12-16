@@ -306,7 +306,7 @@ bool CPlayBoard::NeedsGeoRotate() const
     return m_pGeoBoard && m_pGeoBoard->NeedsGeoRotate();
 }
 
-void CPlayBoard::Serialize(CArchive& ar)
+void CPlayBoard::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -766,7 +766,7 @@ bool CPBoardManager::Compare(const CPBoardManager& pMgr) const
 
 //////////////////////////////////////////////////////////////////////
 
-void CPBoardManager::Serialize(CArchive& ar)
+void CPBoardManager::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

@@ -66,7 +66,7 @@ struct BoardCell
     void SetTID(TileID id);
     void SetColor(wxColour cr);
     // ------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 };
 
 ////////////////////////////////////////////////////////////////////
@@ -158,7 +158,7 @@ public:
     BOOL PurgeMissingTileIDs();
     BOOL IsTileInUse(TileID tid) const;
     // ------- //
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 // Implementation
 protected:
     // Saved in file...

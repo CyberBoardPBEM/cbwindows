@@ -94,7 +94,7 @@ TileID CTilePalette::GetCurrentTileID() const
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CTilePalette::Serialize(CArchive& ar)
+void CTilePalette::Serialize(CB::Archive& ar)
 {
 #pragma message("TODO--> Serialize current indices <--TODO")
     if (ar.IsStoring())

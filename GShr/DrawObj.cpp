@@ -134,7 +134,7 @@ BOOL    CDrawObj::c_bHitTestDraw = FALSE;
 
 CDrawObj::CDrawObj()
 {
-    m_dwDObjFlags = 0;
+    m_dwDObjFlags = uint32_t(0);
     SetScaleVisibility(AllTileScales);
 }
 
@@ -294,7 +294,7 @@ SCANDONE:
     return bHit;
 }
 
-void CDrawObj::Serialize(CArchive& ar)
+void CDrawObj::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -333,7 +333,7 @@ void CDrawObj::CopyAttributes(const CDrawObj& source)
 //DFM19991213
 
 #ifdef GPLAY
-void ObjectID32::Serialize(CArchive& ar) const
+void ObjectID32::Serialize(CB::Archive& ar) const
 {
     if (!ar.IsStoring())
     {
@@ -366,7 +366,7 @@ void ObjectID32::Serialize(CArchive& ar) const
     }
 }
 
-void ObjectID32::Serialize(CArchive& ar)
+void ObjectID32::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -429,7 +429,7 @@ ObjectID32::operator ObjectID64() const
     }
 }
 
-void ObjectID64::Serialize(CArchive& ar) const
+void ObjectID64::Serialize(CB::Archive& ar) const
 {
     if (!ar.IsStoring())
     {
@@ -461,7 +461,7 @@ void ObjectID64::Serialize(CArchive& ar) const
     }
 }
 
-void ObjectID64::Serialize(CArchive& ar)
+void ObjectID64::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -595,7 +595,7 @@ CDrawObj::OwnerPtr CRectObj::Clone() const
 }
 //DFM19991210
 
-void CRectObj::Serialize(CArchive& ar)
+void CRectObj::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     if (ar.IsStoring())
@@ -804,7 +804,7 @@ void CPolyObj::CopyAttributes(const CPolyObj& source)
     m_Pnts       = source.m_Pnts;
 }
 
-void CPolyObj::Serialize(CArchive& ar)
+void CPolyObj::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     if (ar.IsStoring())
@@ -1017,7 +1017,7 @@ void CLine::CopyAttributes(const CLine& source)
 }
 //DFM19991214
 
-void CLine::Serialize(CArchive& ar)
+void CLine::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     if (ar.IsStoring())
@@ -1172,7 +1172,7 @@ void CBitmapImage::CopyAttributes(const CBitmapImage& source)
         wxRect(0, 0, source.m_bitmap.GetWidth(), source.m_bitmap.GetHeight()));
 }
 
-void CBitmapImage::Serialize(CArchive& ar)
+void CBitmapImage::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     if (ar.IsStoring())
@@ -1286,7 +1286,7 @@ void CTileImage::CopyAttributes(const CTileImage& source)
     m_pTMgr = const_cast<CTileManager*>(&*source.m_pTMgr);
 }
 
-void CTileImage::Serialize(CArchive& ar)
+void CTileImage::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     if (ar.IsStoring())
@@ -1422,7 +1422,7 @@ void CText::CopyAttributes(const CText& source)
     m_geoOffset = source.m_geoOffset;
 }
 
-void CText::Serialize(CArchive& ar)
+void CText::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     CFontTbl& pFontMgr = CGamDoc::GetFontManager();
@@ -1594,7 +1594,7 @@ BOOL CPieceObj::Compare(const CDrawObj& pObj) const
     return TRUE;
 }
 
-void CPieceObj::Serialize(CArchive& ar)
+void CPieceObj::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     if (ar.IsStoring())
@@ -1706,7 +1706,7 @@ BOOL CMarkObj::Compare(const CDrawObj& pObj) const
     return TRUE;
 }
 
-void CMarkObj::Serialize(CArchive& ar)
+void CMarkObj::Serialize(CB::Archive& ar)
 {
     CDrawObj::Serialize(ar);
     if (ar.IsStoring())
@@ -1763,7 +1763,7 @@ BOOL CLineObj::Compare(const CDrawObj& pObj) const
     return TRUE;
 }
 
-void CLineObj::Serialize(CArchive& ar)
+void CLineObj::Serialize(CB::Archive& ar)
 {
     CLine::Serialize(ar);
     if (ar.IsStoring())
@@ -2291,7 +2291,7 @@ void CDrawList::AppendWithRotOffset(const CDrawList& pSourceLst, Rotation90 rot,
 
 #endif // GPLAY
 
-void CDrawList::Serialize(CArchive& ar)
+void CDrawList::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

@@ -53,7 +53,7 @@ CTileSheet::CTileSheet()
 
 //////////////////////////////////////////////////////////////////
 
-void CTileSheet::Serialize(CArchive& ar)
+void CTileSheet::Serialize(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {

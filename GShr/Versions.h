@@ -55,8 +55,8 @@ public:
     Feature() noexcept = default;
     explicit Feature(std::string f) : feature(std::move(f)) {}
     bool operator==(const Feature& other) const noexcept;
-    friend CArchive& operator<<(CArchive& ar, const Feature& f);
-    friend CArchive& operator>>(CArchive& ar, Feature& f);
+    friend CB::Archive& operator<<(CB::Archive& ar, const Feature& f);
+    friend CB::Archive& operator>>(CB::Archive& ar, Feature& f);
 
 private:
     std::string feature;
@@ -86,8 +86,8 @@ public:
     bool Check(const Feature& f) const noexcept;
     void Add(const Feature& f);
     void Remove(const Feature& f);
-    friend CArchive& operator<<(CArchive& ar, const Features& fs);
-    friend CArchive& operator>>(CArchive& ar, Features& fs);
+    friend CB::Archive& operator<<(CB::Archive& ar, const Features& fs);
+    friend CB::Archive& operator>>(CB::Archive& ar, Features& fs);
 
 private:
     typename BASE::const_iterator Find(const Feature& f) const noexcept;
@@ -299,7 +299,7 @@ private:
 extern int GetLoadingVersion();
 namespace CB
 {
-    inline int GetVersion(const CArchive& ar)
+    inline int GetVersion(const CB::Archive& ar)
     {
         return ar.IsStoring() ?
                     NumVersion(fileGbxVerMajor, fileGbxVerMinor)
@@ -315,7 +315,7 @@ inline bool Feature::operator==(const Feature& other) const noexcept
     return _stricmp(feature.c_str(), other.feature.c_str()) == 0;
 }
 
-inline CArchive& operator<<(CArchive& ar, const Feature& f)
+inline CB::Archive& operator<<(CB::Archive& ar, const Feature& f)
 {
     /* At this point in the file, the reader doesn't yet
         know whether feature "size_t-64bit" is active, so
@@ -326,7 +326,7 @@ inline CArchive& operator<<(CArchive& ar, const Feature& f)
     return ar;
 }
 
-inline CArchive& operator>>(CArchive& ar, Feature& f)
+inline CB::Archive& operator>>(CB::Archive& ar, Feature& f)
 {
     /* At this point in the file, the reader doesn't yet
         know whether feature "size_t-64bit" is active, so
@@ -376,7 +376,7 @@ inline void Features::Remove(const Feature& f)
     }
 }
 
-inline CArchive& operator<<(CArchive& ar, const Features& fs)
+inline CB::Archive& operator<<(CB::Archive& ar, const Features& fs)
 {
     if (!ar.IsStoring())
     {
@@ -396,7 +396,7 @@ inline CArchive& operator<<(CArchive& ar, const Features& fs)
     return ar;
 }
 
-inline CArchive& operator>>(CArchive& ar, Features& fs)
+inline CB::Archive& operator>>(CB::Archive& ar, Features& fs)
 {
     if (!ar.IsLoading())
     {
@@ -545,17 +545,17 @@ extern const Features& GetFileFeatures();
 extern void SetFileFeatures(Features&& fs);
 namespace CB
 {
-    inline const Features& GetFeatures(const CArchive& ar)
+    inline const Features& GetFeatures(const CB::Archive& ar)
     {
         return GetFileFeatures();
     }
 
-    inline void SetFeatures(CArchive& ar, Features&& fs)
+    inline void SetFeatures(CB::Archive& ar, Features&& fs)
     {
         return SetFileFeatures(std::move(fs));
     }
 
-    inline void AddFeature(CArchive& ar, const Feature& f)
+    inline void AddFeature(CB::Archive& ar, const Feature& f)
     {
         Features fs = GetFeatures(ar);
         fs.Add(f);
@@ -572,16 +572,16 @@ namespace CB
 class SetFileFeaturesGuard
 {
 public:
-    SetFileFeaturesGuard(CArchive& ar, Features&& ctorFeat, Features&& dtorFeat) noexcept :
+    SetFileFeaturesGuard(CB::Archive& ar, Features&& ctorFeat, Features&& dtorFeat) noexcept :
         ar(ar), m_dtorFeat(std::move(dtorFeat))
     {
         CB::SetFeatures(ar, std::move(ctorFeat));
     }
-    SetFileFeaturesGuard(CArchive& ar, const Features& ctorFeat, const Features& dtorFeat) :
+    SetFileFeaturesGuard(CB::Archive& ar, const Features& ctorFeat, const Features& dtorFeat) :
         SetFileFeaturesGuard(ar, Features(ctorFeat), Features(dtorFeat))
     {
     }
-    SetFileFeaturesGuard(CArchive& ar, const Features& ctorFeat) :
+    SetFileFeaturesGuard(CB::Archive& ar, const Features& ctorFeat) :
         SetFileFeaturesGuard(ar, Features(ctorFeat), Features(CB::GetFeatures(ar)))
     {
     }
@@ -590,7 +590,7 @@ public:
         CB::SetFeatures(ar, std::move(m_dtorFeat));
     }
 private:
-    CArchive& ar;
+    CB::Archive& ar;
     Features m_dtorFeat;
 };
 
@@ -601,7 +601,7 @@ different sizes for different id types */
 namespace CB { namespace Impl
 {
     template<typename T>
-    size_t GetXxxxIDSerializeSize(const CArchive& ar)
+    size_t GetXxxxIDSerializeSize(const CB::Archive& ar)
     {
         static_assert(std::is_same_v<T, XxxxIDExt<T::PREFIX, typename T::UNDERLYING_TYPE>>, "requires XxxxIDExt");
         /* if .gbx/.gsn/.gam/.gmv versions become unequal,
@@ -626,13 +626,13 @@ namespace CB { namespace Impl
 }}
 
 template<typename T>
-size_t GetXxxxIDSerializeSize(const CArchive& ar)
+size_t GetXxxxIDSerializeSize(const CB::Archive& ar)
 {
     return CB::Impl::GetXxxxIDSerializeSize<CB::remove_cvref_t<T>>(ar);
 }
 
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-CArchive& operator<<(CArchive& ar, const XxxxIDExt<PREFIX, UNDERLYING_TYPE>& oid)
+CB::Archive& operator<<(CB::Archive& ar, const XxxxIDExt<PREFIX, UNDERLYING_TYPE>& oid)
 {
     if (!ar.IsStoring())
     {
@@ -652,7 +652,7 @@ CArchive& operator<<(CArchive& ar, const XxxxIDExt<PREFIX, UNDERLYING_TYPE>& oid
 }
 
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-CArchive& operator>>(CArchive& ar, XxxxIDExt<PREFIX, UNDERLYING_TYPE>& oid)
+CB::Archive& operator>>(CB::Archive& ar, XxxxIDExt<PREFIX, UNDERLYING_TYPE>& oid)
 {
     if (ar.IsStoring())
     {
@@ -675,7 +675,7 @@ CArchive& operator>>(CArchive& ar, XxxxIDExt<PREFIX, UNDERLYING_TYPE>& oid)
 }
 
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-CArchive& operator<<(CArchive& ar, const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
+CB::Archive& operator<<(CB::Archive& ar, const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
     if (!ar.IsStoring())
     {
@@ -700,15 +700,15 @@ CArchive& operator<<(CArchive& ar, const std::vector<XxxxIDExt<PREFIX, UNDERLYIN
 template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
                                         std::is_same_v<T, CDWordArray> ||
                                         std::is_same_v<T, CArray<int, int>>, bool> = true>
-CArchive& operator<<(CArchive& ar, const T& v);
+CB::Archive& operator<<(CB::Archive& ar, const T& v);
 
 template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
                                         std::is_same_v<T, CDWordArray> ||
                                         std::is_same_v<T, CArray<int, int>>, bool> = true>
-CArchive& operator>>(CArchive& ar, T& v);
+CB::Archive& operator>>(CB::Archive& ar, T& v);
 
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-CArchive& operator>>(CArchive& ar, std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
+CB::Archive& operator>>(CB::Archive& ar, std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
     if (ar.IsStoring())
     {
@@ -738,7 +738,7 @@ CArchive& operator>>(CArchive& ar, std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE
 
 namespace CB
 {
-    inline void WriteCount(CArchive& ar, size_t s)
+    inline void WriteCount(CB::Archive& ar, size_t s)
     {
         if (!ar.IsStoring())
         {
@@ -798,7 +798,7 @@ namespace CB
         }
     }
 
-    inline size_t ReadCount(CArchive& ar)
+    inline size_t ReadCount(CB::Archive& ar)
     {
         if (ar.IsStoring())
         {
@@ -842,12 +842,12 @@ namespace CB
     }
 }
 
-inline CArchive& operator<<(CArchive& ar, const std::byte& b)
+inline CB::Archive& operator<<(CB::Archive& ar, const std::byte& b)
 {
     return ar << static_cast<unsigned char>(b);
 }
 
-inline CArchive& operator>>(CArchive& ar, std::byte& b)
+inline CB::Archive& operator>>(CB::Archive& ar, std::byte& b)
 {
     unsigned char temp;
     ar >> temp;
@@ -855,13 +855,13 @@ inline CArchive& operator>>(CArchive& ar, std::byte& b)
     return ar;
 }
 
-inline CArchive& operator<<(CArchive& ar, const wxPoint& p)
+inline CB::Archive& operator<<(CB::Archive& ar, const wxPoint& p)
 {
     return ar   << value_preserving_cast<int32_t>(p.x)
                 << value_preserving_cast<int32_t>(p.y);
 }
 
-inline CArchive& operator>>(CArchive& ar, wxPoint& p)
+inline CB::Archive& operator>>(CB::Archive& ar, wxPoint& p)
 {
     int32_t x, y;
     ar >> x >> y;
@@ -870,13 +870,13 @@ inline CArchive& operator>>(CArchive& ar, wxPoint& p)
     return ar;
 }
 
-inline CArchive& operator<<(CArchive& ar, const wxSize& s)
+inline CB::Archive& operator<<(CB::Archive& ar, const wxSize& s)
 {
     return ar   << value_preserving_cast<int32_t>(s.x)
                 << value_preserving_cast<int32_t>(s.y);
 }
 
-inline CArchive& operator>>(CArchive& ar, wxSize& s)
+inline CB::Archive& operator>>(CB::Archive& ar, wxSize& s)
 {
     int32_t x, y;
     ar >> x >> y;
@@ -885,13 +885,13 @@ inline CArchive& operator>>(CArchive& ar, wxSize& s)
     return ar;
 }
 
-inline CArchive& operator<<(CArchive& ar, const wxColour& c)
+inline CB::Archive& operator<<(CB::Archive& ar, const wxColour& c)
 {
     WIN_COLORREF win = c;
     return ar << reinterpret_cast<uint32_t&>(win);
 }
 
-inline CArchive& operator>>(CArchive& ar, wxColour& c)
+inline CB::Archive& operator>>(CB::Archive& ar, wxColour& c)
 {
     uint32_t temp;
     ar >> temp;
@@ -899,14 +899,14 @@ inline CArchive& operator>>(CArchive& ar, wxColour& c)
     return ar;
 }
 
-inline CArchive& operator<<(CArchive& ar, const wxRect& r)
+inline CB::Archive& operator<<(CB::Archive& ar, const wxRect& r)
 {
     WIN_RECT winRect(r);
     ar.Write(&winRect, sizeof(winRect));
     return ar;
 }
 
-inline CArchive& operator>>(CArchive& ar, wxRect& r)
+inline CB::Archive& operator>>(CB::Archive& ar, wxRect& r)
 {
     WIN_RECT winRect;
     ar.EnsureRead(&winRect, sizeof(winRect));
@@ -914,10 +914,41 @@ inline CArchive& operator>>(CArchive& ar, wxRect& r)
     return ar;
 }
 
+// match MFC CTime format
+namespace CB { namespace Impl
+{
+    constexpr int32_t invalidDateTime = std::numeric_limits<int32_t>::min() + 10;
+}}
+
+inline CB::Archive& operator<<(CB::Archive& ar, const wxDateTime& dt)
+{
+    wxASSERT(CB::GetVersion(ar) > NumVersion(3, 10));
+    ar << CB::Impl::invalidDateTime;
+    ar << dt.GetTicks();
+    return ar;
+}
+
+inline CB::Archive& operator>>(CB::Archive& ar, wxDateTime& dt)
+{
+    int32_t time32;
+    ar >> time32;
+    if (time32 == CB::Impl::invalidDateTime)
+    {
+        int64_t time64;
+        ar >> time64;
+        dt.Set(time64);
+    }
+    else
+    {
+        dt.Set(static_cast<int64_t>(time32));
+    }
+    return ar;
+}
+
 template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
                                         std::is_same_v<T, CDWordArray> ||
                                         std::is_same_v<T, CArray<int, int>>, bool> /*= true*/>
-inline CArchive& operator<<(CArchive& ar, const T& v)
+inline CB::Archive& operator<<(CB::Archive& ar, const T& v)
 {
     CB::WriteCount(ar, value_preserving_cast<size_t>(v.GetSize()));
     intptr_t expected = v.GetSize()*int(sizeof(v[0]));
@@ -928,22 +959,21 @@ inline CArchive& operator<<(CArchive& ar, const T& v)
 template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
                                         std::is_same_v<T, CDWordArray> ||
                                         std::is_same_v<T, CArray<int, int>>, bool> /*= true*/>
-inline CArchive& operator>>(CArchive& ar, T& v)
+inline CB::Archive& operator>>(CB::Archive& ar, T& v)
 {
     size_t size = CB::ReadCount(ar);
     v.SetSize(value_preserving_cast<intptr_t>(size));
-    unsigned expected = value_preserving_cast<unsigned>(size*sizeof(v[0]));
-    unsigned actual = ar.Read(v.GetData(), expected);
+    size_t expected = size*sizeof(v[0]);
+    size_t actual = ar.Read(v.GetData(), expected);
     if (actual != expected)
     {
-        CFile* file = ar.GetFile();
-        AfxThrowArchiveException(CArchiveException::endOfFile, file ? file->GetFilePath() : nullptr);
+        AfxThrowArchiveException(CArchiveException::endOfFile, ar.GetFilePath());
     }
     return ar;
 }
 
 template<typename T>
-CArchive& operator<<(CArchive& ar, const std::vector<T>& v)
+CB::Archive& operator<<(CB::Archive& ar, const std::vector<T>& v)
 {
     CB::WriteCount(ar, v.size());
     for (size_t i = size_t(0) ; i < v.size() ; ++i)
@@ -954,7 +984,7 @@ CArchive& operator<<(CArchive& ar, const std::vector<T>& v)
 }
 
 template<typename T>
-CArchive& operator>>(CArchive& ar, std::vector<T>& v)
+CB::Archive& operator>>(CB::Archive& ar, std::vector<T>& v)
 {
     size_t size = CB::ReadCount(ar);
     v.resize(size);
@@ -966,7 +996,7 @@ CArchive& operator>>(CArchive& ar, std::vector<T>& v)
 }
 
 template<typename KEY, typename VALUE, typename PRED>
-CArchive& operator<<(CArchive& ar, const std::map<KEY, VALUE, PRED>& map)
+CB::Archive& operator<<(CB::Archive& ar, const std::map<KEY, VALUE, PRED>& map)
 {
     CB::WriteCount(ar, map.size());
     for (const std::pair<KEY, VALUE>& pair : map)
@@ -977,7 +1007,7 @@ CArchive& operator<<(CArchive& ar, const std::map<KEY, VALUE, PRED>& map)
 }
 
 template<typename KEY, typename VALUE, typename PRED>
-CArchive& operator>>(CArchive& ar, std::map<KEY, VALUE, PRED>& map)
+CB::Archive& operator>>(CB::Archive& ar, std::map<KEY, VALUE, PRED>& map)
 {
     size_t size = CB::ReadCount(ar);
     for (size_t i = size_t(0) ; i < size ; ++i)
@@ -991,7 +1021,7 @@ CArchive& operator>>(CArchive& ar, std::map<KEY, VALUE, PRED>& map)
 }
 
 template<typename T>
-CArchive& operator<<(CArchive& ar, const std::optional<T>& o)
+CB::Archive& operator<<(CB::Archive& ar, const std::optional<T>& o)
 {
     bool b = bool(o);
     ar << b;
@@ -1003,7 +1033,7 @@ CArchive& operator<<(CArchive& ar, const std::optional<T>& o)
 }
 
 template<typename T>
-CArchive& operator>>(CArchive& ar, std::optional<T>& o)
+CB::Archive& operator>>(CB::Archive& ar, std::optional<T>& o)
 {
     bool b;
     ar >> b;

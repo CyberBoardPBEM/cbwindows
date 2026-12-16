@@ -38,7 +38,7 @@
 class WinStateEvent : public wxEvent
 {
 public:
-    WinStateEvent(wxWindow& dest, CArchive& ar, bool restore);
+    WinStateEvent(wxWindow& dest, CB::Archive& ar, bool restore);
 
     /* KLUDGE:  unlike MFC, wxSplitterWindow doesn't support 2x2,
                 so sometimes need to consume excess window state
@@ -60,7 +60,7 @@ public:
         bool& ignore;
     };
 
-    CArchive& GetArchive() const { return ar; }
+    CB::Archive& GetArchive() const { return ar; }
 
     const std::optional<bool>& GetResult() const { return result; }
     void SetResult(bool b) { result = b; }
@@ -68,12 +68,12 @@ public:
     wxEvent* Clone() const override { return new WinStateEvent(*this); }
 
 private:
-    CArchive& ar;
+    CB::Archive& ar;
     bool ignore = false;
     std::optional<bool> result = std::nullopt;
 };
 wxDECLARE_EVENT(WM_WINSTATE_WX, WinStateEvent);
-inline WinStateEvent::WinStateEvent(wxWindow& dest, CArchive& a, bool restore) :
+inline WinStateEvent::WinStateEvent(wxWindow& dest, CB::Archive& a, bool restore) :
     wxEvent(wxID_ANY, WM_WINSTATE_WX),
     ar(a)
 {
@@ -93,8 +93,8 @@ struct CWinPlacement : public WINDOWPLACEMENT
 {
     CWinPlacement();
 
-    friend CArchive& AFXAPI operator<<(CArchive& ar, const CWinPlacement& wndPlace);
-    friend CArchive& AFXAPI operator>>(CArchive& ar, CWinPlacement& wndPlace);
+    friend CB::Archive& AFXAPI operator<<(CB::Archive& ar, const CWinPlacement& wndPlace);
+    friend CB::Archive& AFXAPI operator>>(CB::Archive& ar, CWinPlacement& wndPlace);
 };
 
 ///////////////////////////////////////////////////////////////////////
@@ -110,7 +110,7 @@ public:
     BOOL GetStateOfOpenDocumentFrames(const Features& fileFeatures);
     void RestoreStateOfDocumentFrames();
 
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 
     enum { wincodeUnknown = 0, wincodeMainFrame = 1, wincodeViewFrame = 2, wincodeToolPal = 3 };
 
@@ -127,7 +127,7 @@ protected:
 
         CWinStateElement();
         virtual ~CWinStateElement() = default;
-        void Serialize(CArchive& ar);
+        void Serialize(CB::Archive& ar);
     };
 
 protected:
@@ -168,8 +168,8 @@ protected:
     public:
         Serializer(const Features& ftrs, wxAuiManager& mgr, CGamDoc& d);
 
-        virtual void Store(CArchive& ar) const;
-        virtual void Load(CArchive& ar);
+        virtual void Store(CB::Archive& ar) const;
+        virtual void Load(CB::Archive& ar);
 
         // GeometryStore
         /**
@@ -236,14 +236,14 @@ private:
     OwnerOrNullPtr<Serializer> serializer;
 };
 
-CArchive& operator<<(CArchive& ar, const wxAuiDockLayoutInfo& dock);
-CArchive& operator>>(CArchive& ar, wxAuiDockLayoutInfo& dock);
+CB::Archive& operator<<(CB::Archive& ar, const wxAuiDockLayoutInfo& dock);
+CB::Archive& operator>>(CB::Archive& ar, wxAuiDockLayoutInfo& dock);
 
-CArchive& operator<<(CArchive& ar, const wxAuiPaneLayoutInfo& dock);
+CB::Archive& operator<<(CB::Archive& ar, const wxAuiPaneLayoutInfo& dock);
 /* KLUDGE:  wxAuiPaneLayoutInfo has no default ctor
 CArchive& operator>>(CArchive& ar, wxAuiPaneLayoutInfo& dock);
 */
-wxAuiPaneLayoutInfo ReadwxAuiPaneLayoutInfo(CArchive& ar);
+wxAuiPaneLayoutInfo ReadwxAuiPaneLayoutInfo(CB::Archive& ar);
 
 #endif
 

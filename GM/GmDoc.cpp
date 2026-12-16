@@ -1,6 +1,6 @@
 // GmDoc.cpp : implementation of the CGamDoc class
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -127,8 +127,8 @@ CGamDoc::CGamDoc() :
     m_pTMgr = NULL;
     m_pPMgr = NULL;
     m_pMMgr = NULL;
-    m_dwMajorRevs = 0;
-    m_dwMinorRevs = 0;
+    m_dwMajorRevs = uint32_t(0);
+    m_dwMinorRevs = uint32_t(0);
     m_nBitsPerPixel = 0;
     m_bStickyDrawTools = FALSE;
 
@@ -366,12 +366,12 @@ CGamDoc::~CGamDoc()
 // behaviour.
 bool CGamDoc::DoSaveDocument(const wxString& file)
 {
-    return mfcDoc->CDocument::OnSaveDocument(file);
+    return mfcDoc->OnSaveDocument(file);
 }
 
 bool CGamDoc::DoOpenDocument(const wxString& file)
 {
-    return mfcDoc->CDocument::OnOpenDocument(file);
+    return mfcDoc->OnOpenDocument(file);
 }
 
 ///////////////////////////////////////////////////////////////////////
@@ -624,7 +624,7 @@ TileID CGamDoc::CreateTileFromDib(const CDib& pDib, size_t nTSet)
 ///////////////////////////////////////////////////////////////////////
 // CGamDoc serialization
 
-void CGamDoc::Serialize(CArchive& ar)
+void CGamDoc::Serialize(CB::Archive& ar)
 {
     ar.m_pDocument = &*mfcDoc;
     if (ar.IsStoring())
@@ -638,8 +638,7 @@ void CGamDoc::Serialize(CArchive& ar)
         uint64_t offsetOffsetFeatureTable = UINT64_MAX;
         if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+            offsetOffsetFeatureTable = ar.Tell();
             ar << uint64_t(0);
 
             // initialize feature list
@@ -728,12 +727,10 @@ void CGamDoc::Serialize(CArchive& ar)
         // serialize done, so write features now
         if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            uint64_t offsetFeatureTable = ar.GetFile()->GetPosition();
+            uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
             // write data at current file pointer before changing it
-            ar.Flush();
-            ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+            ar.Seek(offsetOffsetFeatureTable, wxFromStart);
             ar << offsetFeatureTable;
         }
     }
@@ -760,24 +757,19 @@ void CGamDoc::Serialize(CArchive& ar)
             {
                 try
                 {
-                    ar.Flush();     // ensure GetPosition() is current
-                    uint64_t offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+                    uint64_t offsetOffsetFeatureTable = ar.Tell();
                     uint64_t offsetFeatureTable;
                     ar >> offsetFeatureTable;
-                    /* drop read-buffered data since next read
-                        will be at a different file offset */
-                    ar.Flush();
-                    ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetFeatureTable), CFile::begin);
+                    ar.Seek(offsetFeatureTable, wxFromStart);
                     ar >> fileFeatures;
-                    ar.Flush();
-                    ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+                    ar.Seek(offsetOffsetFeatureTable, wxFromStart);
                     uint64_t dummy;
                     ar >> dummy;
-                    ASSERT(dummy == offsetFeatureTable);
+                    wxASSERT(dummy == offsetFeatureTable);
                 }
                 catch (...)
                 {
-                    ASSERT(!"exception");
+                    wxASSERT(!"exception");
                     // report file too new
                     verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor + 1);
                 }
@@ -1063,11 +1055,14 @@ void CGamDoc::OnUpdateStickyDrawTools(wxUpdateUIEvent& pCmdUI)
 
 void CGamDoc::OnDumpTileData(wxCommandEvent& /*event*/)
 {
-    CFileDialog dlg(FALSE, "txt"_cbstring, NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,
-        "Text Files (*.txt)|*.txt|All Files (*.*)|*.*||"_cbstring, NULL, 0);
-    if (dlg.DoModal() == IDOK)
+    wxFileDialog dlg(&CB::GetMainWndWx(),
+                        wxFileSelectorPromptStr,
+                        wxEmptyString, wxEmptyString,
+                        "Text Files (*.txt)|*.txt|All Files (*.*)|*.*||"_cbstring,
+                        wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    if (dlg.ShowModal() == wxID_OK)
     {
-        GetTileManager().DumpTileDatabaseInfoToFile(dlg.GetPathName(), TRUE);
+        GetTileManager().DumpTileDatabaseInfoToFile(dlg.GetPath(), TRUE);
     }
 }
 
@@ -1091,4 +1086,95 @@ void CGamDoc::OnUpdateEnable(wxUpdateUIEvent& pCmdUI)
 void CGamDoc::OnExportGamebox(wxCommandEvent& /*event*/)
 {
     //TBD??? Formally used as experimental XML exporter.
+}
+
+// copied from MFC source, but changed to use CB::Archive
+// TODO:  replace this
+#define DELETE_EXCEPTION(e) do { if(e) { e->Delete(); } } while (0)
+BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
+{
+#ifdef _DEBUG
+    if (IsModified())
+        TRACE(traceAppMsg, 0, "Warning: OnOpenDocument replaces an unsaved document.\n");
+#endif
+
+    ENSURE(lpszPathName);
+
+    wxFFileInputStream pFile(lpszPathName);
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    DeleteContents();
+    SetModifiedFlag();  // dirty during de-serialize
+
+    CB::Archive loadArchive(pFile, CB::Archive::bNoFlushOnDelete);
+    loadArchive.m_pDocument = this;
+    loadArchive.m_bForceFlat = FALSE;
+    TRY
+    {
+        CWaitCursor wait;
+        if (pFile.GetLength() != 0)
+            wxDoc->Serialize(loadArchive);     // load me
+        loadArchive.Close();
+    }
+    CATCH_ALL(e)
+    {
+        DeleteContents();   // remove failed contents
+
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, e,
+                FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
+        }
+        END_TRY
+        DELETE_EXCEPTION(e);
+        return FALSE;
+    }
+    END_CATCH_ALL
+
+    SetModifiedFlag(FALSE);     // start off with unmodified
+
+    return TRUE;
+}
+
+BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
+{
+    ENSURE(lpszPathName);
+
+    CB::TempFFileOutputStream pFile(lpszPathName);
+
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    CB::Archive saveArchive(pFile, CB::Archive::bNoFlushOnDelete);
+    saveArchive.m_pDocument = this;
+    saveArchive.m_bForceFlat = FALSE;
+    TRY
+    {
+        CWaitCursor wait;
+        wxDoc->Serialize(saveArchive);     // save me
+        saveArchive.Close();
+    }
+    CATCH_ALL(e)
+    {
+        TRY
+        {
+            ReportSaveLoadException(lpszPathName, e,
+                TRUE, AFX_IDP_FAILED_TO_SAVE_DOC);
+        }
+        END_TRY
+        DELETE_EXCEPTION(e);
+        return FALSE;
+    }
+    END_CATCH_ALL
+
+    SetModifiedFlag(FALSE);     // back to unmodified
+
+    return TRUE;        // success
 }

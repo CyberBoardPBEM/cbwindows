@@ -96,7 +96,7 @@ public:
         { return oFName.GetFaceName((*id)->fnID); }
     FNameTbl* GetFontNameTable() { return &oFName; }
     // -------- //
-    void Archive(CArchive& ar, FontID& rfontID);
+    void Archive(CB::Archive& ar, FontID& rfontID);
 };
 
 wxFont ToWxFont(FontID fid);

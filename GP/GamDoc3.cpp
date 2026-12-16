@@ -97,7 +97,7 @@ Game file format for versions 2.90 and greater:
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::Serialize(CArchive& ar)
+void CGamDoc::Serialize(CB::Archive& ar)
 {
     ar.m_pDocument = *this;
     if (IsScenario())
@@ -123,7 +123,7 @@ void CGamDoc::Dump(CDumpContext& dc) const
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::SerializeMoveSet(CArchive& ar, CHistRecord*& pHist)
+void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
 {
     if (ar.IsStoring())
     {
@@ -136,8 +136,7 @@ void CGamDoc::SerializeMoveSet(CArchive& ar, CHistRecord*& pHist)
         uint64_t offsetOffsetFeatureTable = UINT64_MAX;
         if (NumVersion(fileGmvVerMajor, fileGmvVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+            offsetOffsetFeatureTable = ar.Tell();
             ar << uint64_t(0);
 
             // initialize feature list
@@ -190,12 +189,9 @@ void CGamDoc::SerializeMoveSet(CArchive& ar, CHistRecord*& pHist)
         // serialize done, so write features now
         if (NumVersion(fileGmvVerMajor, fileGmvVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            uint64_t offsetFeatureTable = ar.GetFile()->GetPosition();
+            uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
-            // write data at current file pointer before changing it
-            ar.Flush();
-            ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+            ar.Seek(offsetOffsetFeatureTable, wxFromStart);
             ar << offsetFeatureTable;
         }
     }
@@ -221,15 +217,12 @@ void CGamDoc::SerializeMoveSet(CArchive& ar, CHistRecord*& pHist)
         {
             try
             {
-                ar.Flush();     // ensure GetPosition() is current
-                uint64_t offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+                uint64_t offsetOffsetFeatureTable = ar.Tell();
                 uint64_t offsetFeatureTable;
                 ar >> offsetFeatureTable;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetFeatureTable), CFile::begin);
+                ar.Seek(offsetFeatureTable, wxFromStart);
                 ar >> fileFeatures;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+                ar.Seek(offsetOffsetFeatureTable, wxFromStart);
                 uint64_t dummy;
                 ar >> dummy;
                 wxASSERT(dummy == offsetFeatureTable);
@@ -293,7 +286,7 @@ void CGamDoc::SerializeMoveSet(CArchive& ar, CHistRecord*& pHist)
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::SerializeGame(CArchive& ar)
+void CGamDoc::SerializeGame(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -372,12 +365,9 @@ void CGamDoc::SerializeGame(CArchive& ar)
         // serialize done, so write features now
         if (NumVersion(fileGsnVerMajor, fileGsnVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            uint64_t offsetFeatureTable = ar.GetFile()->GetPosition();
+            uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
-            // write data at current file pointer before changing it
-            ar.Flush();
-            ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+            ar.Seek(offsetOffsetFeatureTable, wxFromStart);
             ar << offsetFeatureTable;
         }
     }
@@ -419,7 +409,7 @@ void CGamDoc::SerializeGame(CArchive& ar)
         else
         {
             m_dwCurrentPlayer = OWNER_MASK_SPECTATOR;
-            m_dwPlayerHash = 0;
+            m_dwPlayerHash = uint32_t(0);
             m_strPlayerFileDescr.clear();
         }
 
@@ -528,7 +518,7 @@ void CGamDoc::SerializeGame(CArchive& ar)
         // many nasty side effects as the file format evolved.
         if (CGamDoc::GetLoadingVersion() < NumVersion(2, 90) && m_pHistTbl != NULL)
         {
-            if (!LoadVintageHistoryMoveLists(*ar.GetFile()))
+            if (!LoadVintageHistoryMoveLists(ar))
             {
                  AfxThrowArchiveException(CArchiveException::genericException);
             }
@@ -555,7 +545,7 @@ void CGamDoc::SerializeGame(CArchive& ar)
 
 /////////////////////////////////////////////////////////////////////////////
 
-void CGamDoc::SerializeScenario(CArchive& ar)
+void CGamDoc::SerializeScenario(CB::Archive& ar)
 {
     if (ar.IsStoring())
     {
@@ -584,12 +574,9 @@ void CGamDoc::SerializeScenario(CArchive& ar)
         // serialize done, so write features now
         if (NumVersion(fileGsnVerMajor, fileGsnVerMinor) >= NumVersion(5, 0))
         {
-            ar.Flush();     // ensure GetPosition() is current
-            uint64_t offsetFeatureTable = ar.GetFile()->GetPosition();
+            uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
-            // write data at current file pointer before changing it
-            ar.Flush();
-            ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+            ar.Seek(offsetOffsetFeatureTable, wxFromStart);
             ar << offsetFeatureTable;
         }
     }
@@ -610,7 +597,7 @@ void CGamDoc::SerializeScenario(CArchive& ar)
 
 /////////////////////////////////////////////////////////////////////////////
 // File signature already processed
-void CGamDoc::SerializeScenarioOrGame(CArchive& ar, uint64_t& offsetOffsetFeatureTable)
+void CGamDoc::SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFeatureTable)
 {
     if (ar.IsStoring())
     {
@@ -622,8 +609,7 @@ void CGamDoc::SerializeScenarioOrGame(CArchive& ar, uint64_t& offsetOffsetFeatur
         if (NumVersion(fileGsnVerMajor, fileGsnVerMinor) >= NumVersion(5, 0))
         {
             // leave space for pointer to feature list at end of file
-            ar.Flush();     // ensure GetPosition() is current
-            offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+            offsetOffsetFeatureTable = ar.Tell();
             ar << uint64_t(0);
 
             // initialize feature list
@@ -759,15 +745,12 @@ void CGamDoc::SerializeScenarioOrGame(CArchive& ar, uint64_t& offsetOffsetFeatur
         {
             try
             {
-                ar.Flush();     // ensure GetPosition() is current
-                offsetOffsetFeatureTable = ar.GetFile()->GetPosition();
+                offsetOffsetFeatureTable = ar.Tell();
                 uint64_t offsetFeatureTable;
                 ar >> offsetFeatureTable;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetFeatureTable), CFile::begin);
+                ar.Seek(offsetFeatureTable, wxFromStart);
                 ar >> fileFeatures;
-                ar.Flush();
-                ar.GetFile()->Seek(value_preserving_cast<LONGLONG>(offsetOffsetFeatureTable), CFile::begin);
+                ar.Seek(offsetOffsetFeatureTable, wxFromStart);
                 uint64_t dummy;
                 ar >> dummy;
                 wxASSERT(dummy == offsetFeatureTable);
@@ -909,8 +892,7 @@ void CGamDoc::SerializeScenarioOrGame(CArchive& ar, uint64_t& offsetOffsetFeatur
         if (!IsScenario() && NumVersion(verMajor, verMinor) < NumVersion(2, 90))
         {
             // Move the stream forward.
-            ar.Flush();
-            ar.GetFile()->Seek(dwCurFileSlot, CFile::begin);
+            ar.Seek(dwCurFileSlot, wxFromStart);
         }
 
         // Create the scenario objects prior to restoration

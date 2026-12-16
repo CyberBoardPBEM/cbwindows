@@ -28,12 +28,12 @@
 class CHistRecord
 {
 public:
-    CTime   m_timeCreated;          // Time from move file
-    CTime   m_timeAbsorbed;         // Time record entered history
+    wxDateTime m_timeCreated;       // Time from move file
+    wxDateTime m_timeAbsorbed;      // Time record entered history
     CB::string m_strTitle;          // User title of move packet
     CB::string m_strDescr;          // User description of move packet
     OwnerOrNullPtr<CMoveList> m_pMList;            // Move list for this record (>= Ver2.90)
-    DWORD   m_dwFilePos;            // Location of move list in game file (< Ver2.90)
+    uint32_t m_dwFilePos;           // Location of move list in game file (< Ver2.90)
     // We need to save the version of the game file
     // when the moves were absorbed.
     int     m_nGamFileVersion;      // Version of Game when saved history (< Ver2.90)
@@ -41,7 +41,7 @@ public:
 public:
     CHistRecord();
     ~CHistRecord() = default;
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 };
 
 // The history table stores a record of playback in
@@ -60,7 +60,7 @@ public:
         { return const_cast<CHistRecord&>(std::as_const(*this).GetHistRecord(nIndex)); }
     // ------- //
     void Clear();
-    void Serialize(CArchive& ar);
+    void Serialize(CB::Archive& ar);
 };
 
 #endif
