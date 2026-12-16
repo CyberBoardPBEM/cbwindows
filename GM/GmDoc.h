@@ -392,7 +392,7 @@ private:
     friend CGamDocMfc;
 };
 
-class CGamDocMfc : public CB::Document
+class CGamDocMfc : public CDocument
 {
 public:
     operator const CGamDoc&() const { return *wxDoc; }

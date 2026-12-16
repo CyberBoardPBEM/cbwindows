@@ -1406,13 +1406,6 @@ namespace CB
         }
     };
 
-    class Document : public CDocument
-    {
-    public:
-        CFile* GetFile(LPCTSTR lpszFileName, UINT nOpenFlags,
-                        CFileException* pError);
-    };
-
     class TempFFileOutputStream : public wxTempFFileOutputStream
     {
     public:
