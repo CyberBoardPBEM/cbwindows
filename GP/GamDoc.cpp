@@ -651,6 +651,7 @@ CPlayBoardView* CGamDoc::FindPBoardView(const CPlayBoard& pPBoard) const
 
 /////////////////////////////////////////////////////////////////////////////
 
+#if 0
 void CGamDoc::GetDocumentFrameList(std::vector<CB::not_null<CFrameWnd*>>& tblFrames) const
 {
     tblFrames.clear();
@@ -671,6 +672,7 @@ void CGamDoc::GetDocumentFrameList(std::vector<CB::not_null<CFrameWnd*>>& tblFra
             tblFrames.push_back(pFrame);          // Add new frame
     }
 }
+#endif
 
 /////////////////////////////////////////////////////////////////////////////
 

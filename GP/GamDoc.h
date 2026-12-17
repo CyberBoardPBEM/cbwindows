@@ -409,7 +409,9 @@ public:
     CB::View& FindProjectOrScenarioView() const;
     CPlayBoardView* FindPBoardView(const CPlayBoard& pPBoard) const;
     CPlayBoardView* MakeSurePBoardVisible(CPlayBoard& pPBoard);
+#if 0
     void GetDocumentFrameList(std::vector<CB::not_null<CFrameWnd*>>& tblFrames) const;
+#endif
 
     BOOL IsWindowStateAvailable() const { return m_pWinState != NULL; }
     void RestoreWindowState();
