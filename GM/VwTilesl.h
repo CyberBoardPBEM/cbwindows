@@ -110,7 +110,7 @@ protected:
 
 public:
     void OnInitialUpdate();
-    void OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint);
+    void OnUpdate(wxView* pSender, const CGmBoxHintWx& pHint);
 
 protected:
     void OnLButtonDown(wxMouseEvent& event);

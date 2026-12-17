@@ -174,9 +174,9 @@ void CBitEditView::OnInitialUpdate()
     RecalcScrollLimits();
 }
 
-void CBitEditView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
+void CBitEditView::OnUpdate(wxView* pSender, const CGmBoxHintWx& pHint)
 {
-    uint16_t wHint = WIN_LOWORD(lHint);
+    CGamDocHint wHint = pHint.hint;
     // Update for nonspecific notification only
     if (wHint == HINT_ALWAYSUPDATE)
     {
