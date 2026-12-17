@@ -91,11 +91,33 @@ enum CGamDocHint
     HINT_INVALID =          -1,     // uninitialized Args
 };
 
-class CGmBoxHint : public CObject
+/*  KLUDGE:  wxDocument::UpdateAllViews expects a wxObject*, but
+    temporary objects are effectively const.  There are places
+    where it's natural to use a temporary CGmBoxHint, so
+    CGmBoxHint uses this adapter to make itself effectively
+    const while still exposing a non-const wxObject*. */
+class CGmBoxHint;
+class CGmBoxHintRef : public wxObject
 {
-    DECLARE_DYNCREATE(CGmBoxHint);
 public:
-    CGmBoxHint() : hint(HINT_INVALID) {}
+    CGmBoxHintRef(const CGmBoxHint& h) : hint(h) {}
+    operator const CGmBoxHint&() { return hint; }
+private:
+    const CGmBoxHint& hint;
+};
+
+class CGmBoxHint
+{
+public:
+    CGmBoxHint(CGamDocHint h = HINT_INVALID) : hint(h) {}
+    CGmBoxHint(const CGmBoxHint&) = delete;
+    CGmBoxHint& operator=(const CGmBoxHint&) = delete;
+
+    /* KLUDGE:  Allow passing temporary instances.  This should
+        be safe since CGmBoxHintRef::hint is a const reference,
+        so this function actually doesn't provide a way to modify
+        this object. */
+    operator wxObject*() const { return const_cast<CGmBoxHintRef*>(&ref); }
 
     template<CGamDocHint HINT>
     struct Args
@@ -162,8 +184,11 @@ private:
         Args<HINT_MARKSETDELETED> m_markSetDeleted;
         Args<HINT_BOARDPROPCHANGE> m_boardPropChange;
     } args;
+    CGmBoxHintRef ref = *this;
 
 public:
+    CGamDocHint GetHint() const { return hint; }
+
     template<CGamDocHint HINT>
     Args<HINT>& GetArgs()
     {
@@ -177,23 +202,16 @@ public:
         }
         return reinterpret_cast<Args<HINT>&>(args);
     }
-};
 
-class CGmBoxHintWx : public wxObject
-{
-public:
-    CGmBoxHintWx(LPARAM h, CGmBoxHint* hObj = nullptr) :
-        hint(static_cast<CGamDocHint>(h)),
-        hintObj(hObj)
+    template<CGamDocHint HINT>
+    const Args<HINT>& GetArgs() const
     {
+        if (HINT != hint)
+        {
+            CbThrowBadCastException();
+        }
+        return reinterpret_cast<const Args<HINT>&>(args);
     }
-    /* KLUDGE:  Temporary objects are const, but UpdateAllViews()
-                requires a non-const wxObject.  The const_cast
-                isn't fully safe, but I don't expect
-                UpdateAllViews() to modify the hint.  */
-    operator wxObject*() const { return const_cast<CGmBoxHintWx*>(this); }
-    const CGamDocHint hint;
-    CGmBoxHint* const hintObj;
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -297,10 +315,6 @@ public:
     // documents of idle condition. A flag indicates if
     // this is the active document.
     void OnIdle(BOOL bActive);
-
-    // Forced override of this (note not virtual)
-    void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
-        CObject* pHint = NULL);
 
     // wxDocument
     void UpdateAllViews(wxView* sender = nullptr, wxObject* hint = nullptr) override;
@@ -406,10 +420,6 @@ public:
     ~CGamDocMfc() override = default;
 
 public:
-    // Forced override of this (note not virtual)
-    void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
-        CObject* pHint = NULL) { wxASSERT(!"Do not use!  (use CGamDoc)"); }
-
 #ifdef _DEBUG
     virtual void AssertValid() const override
         { wxDoc->AssertValid(); }

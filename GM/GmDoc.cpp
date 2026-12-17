@@ -70,7 +70,6 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 wxIMPLEMENT_DYNAMIC_CLASS(CGamDoc, wxDocument);
-IMPLEMENT_DYNCREATE(CGmBoxHint, CObject)
 
 #ifdef  _DEBUG
 #define new DEBUG_NEW
@@ -171,44 +170,15 @@ void CGamDoc::OnIdle(BOOL bActive)
 
 /////////////////////////////////////////////////////////////////////////////
 
-/* whichever UpdateAllViews() is used,
-    pass it also to other version,
-    but don't infinitely recurse */
-void CGamDoc::UpdateAllViews(CView* pSender, LPARAM lHint, CObject* pHint)
-{
-    // avoid recursion due to wx and mfc UpdateAllViews()
-    static wxRecursionGuardFlag s_flag;
-    wxRecursionGuard guard(s_flag);
-    if (guard.IsInside())
-    {
-        // don't allow reentrancy
-        return;
-    }
-
-    mfcDoc->CDocument::UpdateAllViews(pSender, lHint, pHint);
-    CGmBoxHint* hint = dynamic_cast<CGmBoxHint*>(pHint);
-    wxASSERT(!pHint || hint);       // pHint --> hint
-    UpdateAllViews(nullptr, CGmBoxHintWx(lHint, hint));
-}
-
 // wxWidgets
 void CGamDoc::UpdateAllViews(wxView* sender /*= nullptr*/, wxObject* hint /*= nullptr*/)
 {
-    // avoid recursion due to wx and mfc UpdateAllViews()
-    static wxRecursionGuardFlag s_flag;
-    wxRecursionGuard guard(s_flag);
-    if (guard.IsInside())
-    {
-        // don't allow reentrancy
-        return;
-    }
-
     wxDocument::UpdateAllViews(sender, hint);
 
-    CGmBoxHintWx* cbhint = dynamic_cast<CGmBoxHintWx*>(hint);
-    wxASSERT(!hint || cbhint);      // hint --> cbhint
-    WORD wHint = static_cast<WORD>(cbhint ? cbhint->hint : HINT_ALWAYSUPDATE);
-    CObject* mfcHintObject = cbhint ? cbhint->hintObj : nullptr;
+    CGmBoxHintRef* ref = dynamic_cast<CGmBoxHintRef*>(hint);
+    wxASSERT(!hint || ref);      // hint --> ref
+    const CGmBoxHint& cbhint = ref ? *ref : CGmBoxHintRef(HINT_ALWAYSUPDATE);
+    CGamDocHint wHint = cbhint.GetHint();
     if (
         ((wHint & HINT_TILEGROUP) && !(wHint & ~HINT_TILEGROUP)) ||
         wHint == HINT_TILESETDELETED ||
@@ -216,7 +186,6 @@ void CGamDoc::UpdateAllViews(wxView* sender /*= nullptr*/, wxObject* hint /*= nu
         wHint == HINT_ALWAYSUPDATE
         )
         m_palTile->UpdatePaletteContents();
-    UpdateAllViews(nullptr, wHint, mfcHintObject);
 }
 
 // give bit editor chance to update doc before doc closes
@@ -229,7 +198,7 @@ bool CGamDoc::OnSaveModified()
     }
 
     // Make sure tile edits are saved.
-    UpdateAllViews(nullptr, CGmBoxHintWx(HINT_FORCETILEUPDATE));
+    UpdateAllViews(nullptr, CGmBoxHint(HINT_FORCETILEUPDATE));
 
     bool retval = wxDocument::OnSaveModified();
     if (!retval)
@@ -253,7 +222,7 @@ bool CGamDoc::OnNewDocument()
     if (retval)
     {
         // success, so tell views that doc is ready
-        UpdateAllViews(nullptr, CGmBoxHintWx(HINT_DOCREADY));
+        UpdateAllViews(nullptr, CGmBoxHint(HINT_DOCREADY));
     }
     return retval;
 }
@@ -269,7 +238,7 @@ bool CGamDoc::OnOpenDocument(const wxString& lpszPathName)
         {
             if (retval)
             {
-                doc.UpdateAllViews(nullptr, CGmBoxHintWx(HINT_DOCREADY));
+                doc.UpdateAllViews(nullptr, CGmBoxHint(HINT_DOCREADY));
             }
         }
         operator bool&() { return retval; }
@@ -314,7 +283,7 @@ bool CGamDoc::OnOpenDocument(const wxString& lpszPathName)
 bool CGamDoc::OnSaveDocument(const wxString& pszPathName)
 {
     // Make sure tile edits are saved.
-    UpdateAllViews(NULL, HINT_FORCETILEUPDATE, NULL);
+    UpdateAllViews(NULL, CGmBoxHint(HINT_FORCETILEUPDATE));
     if (std::filesystem::exists(CB::string(pszPathName)))
     {
         CB::string szTmp = SetFileExt(pszPathName, "gb_");
@@ -596,7 +565,7 @@ BOOL CGamDoc::DoBoardPropertyDialog(CBoard& pBoard)
         }
         CGmBoxHint hint;
         hint.GetArgs<HINT_BOARDPROPCHANGE>().m_pBoard = &pBoard;
-        UpdateAllViews(NULL, HINT_BOARDPROPCHANGE, &hint);
+        UpdateAllViews(NULL, hint);
         return TRUE;
     }
     return FALSE;
@@ -992,7 +961,7 @@ void CGamDoc::OnEditCreateBoard()
 
         SetModifiedFlag();
 
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
     }
 }
 
@@ -1002,7 +971,7 @@ void CGamDoc::OnEditCreateTileGroup()
     if (dlg.ShowModal() == wxID_OK)
     {
         GetTileManager().CreateTileSet(dlg.m_strTSName);
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
         SetModifiedFlag();
     }
 }
@@ -1013,7 +982,7 @@ void CGamDoc::OnEditCreatePieceGroup()
     if (dlg.ShowModal() == wxID_OK)
     {
         GetPieceManager().CreatePieceSet(dlg.m_strName);
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
         SetModifiedFlag();
     }
 }
@@ -1024,7 +993,7 @@ void CGamDoc::OnEditCreateMarkGroup()
     if (dlg.ShowModal() == wxID_OK)
     {
         GetMarkManager().CreateMarkSet(dlg.m_strName);
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
         SetModifiedFlag();
     }
 }
