@@ -991,15 +991,6 @@ private:
     friend CGamDoc;
 };
 
-inline const CGamDoc* CB::ToCGamDoc(const CDocument* p)
-{
-    if (!p)
-    {
-        return nullptr;
-    }
-    return dynamic_cast<const CGamDocMfc&>(*p);
-}
-
 /////////////////////////////////////////////////////////////////////////////
 
 #endif  // _GAMDOC_H

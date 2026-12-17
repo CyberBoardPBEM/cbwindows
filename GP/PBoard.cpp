@@ -376,7 +376,7 @@ void CPlayBoard::Serialize(CB::Archive& ar)
     else
     {
         Clear();
-        wxASSERT(m_pDoc == CheckedDeref(dynamic_cast<CGamDocMfc*>(ar.m_pDocument)));
+        wxASSERT(m_pDoc == ar.m_pDocument);
         uint8_t cTmp;
         uint16_t wTmp;
 
@@ -822,7 +822,7 @@ void CPBoardManager::Serialize(CB::Archive& ar)
     {
         size_t wTmp;
         DestroyAllElements();
-        wxASSERT(*m_pDoc == ar.m_pDocument);
+        wxASSERT(m_pDoc == ar.m_pDocument);
 
         // ar >> m_wReserved1;                                  // Ver2.01
         ar >> m_nNextGeoSerialNum;            // Ver2.01 (was m_wReserved1)

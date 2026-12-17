@@ -209,7 +209,7 @@ void CGpWinStateMgr::GpSerializer::AfterSaveNotebooks()
             bool bOK;
             wxMemoryOutputStream file;
             {
-                CB::Archive ar(file);
+                CB::Archive ar(doc, file);
                 CB::SetFeatures(ar, Features(features));
                 WinStateEvent event(frame, ar, false);
                 bOK = frame.ProcessWindowEvent(event) &&
@@ -386,7 +386,7 @@ void CGpWinStateMgr::GpSerializer::AfterLoad()
         }
         wxWindow& frame = view->GetFrame();
         wxMemoryInputStream file(winstate.data(), winstate.size());
-        CB::Archive ar(file);
+        CB::Archive ar(doc, file);
         CB::SetFeatures(ar, Features(features));
         WinStateEvent event(frame, ar, true);
         bool bOK = frame.ProcessWindowEvent(event) &&

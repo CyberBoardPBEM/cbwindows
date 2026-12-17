@@ -149,15 +149,13 @@ void CGbxProjView::DoBoardClone()
     {
         CGamDoc::SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(fileGbxVerMajor, fileGbxVerMinor));
         wxMemoryOutputStream oFile;
-        CB::Archive arSave(oFile);
-        arSave.m_pDocument = pDoc;
+        CB::Archive arSave(pDoc, oFile);
         SetFileFeaturesGuard setFileFeaturesGuard(arSave, GetCBFeatures());
         pOrigBoard.Serialize(arSave);      // Make a copy of the board
         arSave.Close();
 
         wxMemoryInputStream iFile(oFile);
-        CB::Archive arRestore(iFile);
-        arRestore.m_pDocument = pDoc;
+        CB::Archive arRestore(pDoc, iFile);
         OwnerPtr<CBoard> pNewBoard = new CBoard();
         pNewBoard->Serialize(arRestore);
 

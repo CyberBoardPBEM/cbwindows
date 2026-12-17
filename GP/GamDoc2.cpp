@@ -86,8 +86,7 @@ void CGamDoc::SaveHistoryMovesInFile(size_t nHistRec)
         // wx reports error (asynchronously) automatically
         return;
     }
-    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
-    ar.m_pDocument = *this;
+    CB::Archive ar(*this, file, CB::Archive::bNoFlushOnDelete);
     ar.m_bForceFlat = FALSE;
 
     TRY
@@ -153,8 +152,7 @@ void CGamDoc::SaveRecordedMoves()
         // wx reports error (asynchronously) automatically
         return;
     }
-    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
-    ar.m_pDocument = *this;
+    CB::Archive ar(*this, file, CB::Archive::bNoFlushOnDelete);
     ar.m_bForceFlat = FALSE;
 
     // Force pending compound move to complete...

@@ -184,7 +184,7 @@ BOOL CWinStateManager::RestoreWindowState(wxFrame& pWnd, CWinStateElement& pWse)
     try
     {
         wxMemoryInputStream file(pWse.m_pWinStateBfr.data(), pWse.m_pWinStateBfr.size());
-        CB::Archive ar(file);
+        CB::Archive ar(*m_pDoc, file);
         SetFileFeaturesGuard setFileFeaturesGuard(ar, fileFeatures);
         WinStateEvent event(pWnd, ar, true);
         bOK = pWnd.ProcessWindowEvent(event) &&

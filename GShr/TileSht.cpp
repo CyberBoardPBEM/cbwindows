@@ -68,7 +68,7 @@ void CTileSheet::Serialize(CB::Archive& ar)
             {
                 ar << uint16_t(1);      // Store "HasBitmap" flag
 #ifndef GPLAY
-                dib.SetCompressLevel(CB::ToCGamDoc(ar.m_pDocument)->
+                dib.SetCompressLevel(ar.m_pDocument->
                     GetCompressLevel());
 #endif
                 ar << dib;

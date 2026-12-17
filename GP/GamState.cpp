@@ -125,7 +125,7 @@ void CGameState::Serialize(CB::Archive& ar)
     {
         Clear();
 
-        CGamDoc& doc = CheckedDeref(CB::ToCGamDoc(ar.m_pDocument));
+        CGamDoc& doc = *ar.m_pDocument;
         m_pPBMgr = new CPBoardManager(doc);
         m_pPTbl = new CPieceTable(doc.GetPieceManager(), doc);
 

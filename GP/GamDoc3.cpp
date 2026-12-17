@@ -99,7 +99,7 @@ Game file format for versions 2.90 and greater:
 
 void CGamDoc::Serialize(CB::Archive& ar)
 {
-    ar.m_pDocument = *this;
+    wxASSERT(ar.m_pDocument == this);
     if (IsScenario())
         SerializeScenario(ar);
     else
