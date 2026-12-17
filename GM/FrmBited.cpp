@@ -341,6 +341,6 @@ void wxBitEditView::OnUpdate(wxView* sender, wxObject* hint /*= nullptr*/)
     CB::View::OnUpdate(sender, hint);
 
     CGmBoxHintWx& hint2 = dynamic_cast<CGmBoxHintWx&>(CheckedDeref(hint));
-    GetTileSelView().OnUpdate(nullptr, hint2.hint, hint2.hintObj);
-    GetBitEditView().OnUpdate(nullptr, hint2.hint, hint2.hintObj);
+    GetTileSelView().OnUpdate(sender, hint2);
+    GetBitEditView().OnUpdate(sender, hint2);
 }

@@ -192,7 +192,7 @@ protected:
     void OnDraw(wxDC& dc) override;
     void OnInitialUpdate();
 public:
-    void OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint);
+    void OnUpdate(wxView* pSender, const CGmBoxHintWx& pHint);
 protected:
 
     void OnImageGridLines(wxCommandEvent& event);

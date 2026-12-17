@@ -98,13 +98,13 @@ void CTileSelView::OnInitialUpdate()
     SetScrollRate(8, 8);
 }
 
-void CTileSelView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
+void CTileSelView::OnUpdate(wxView* pSender, const CGmBoxHintWx& pHint)
 {
-    uint16_t wHint = WIN_LOWORD(lHint);
+    CGamDocHint wHint = pHint.hint;
 
     if (wHint == HINT_TILEDELETED)
     {
-        if (static_cast<CGmBoxHint*>(pHint)->GetArgs<HINT_TILEDELETED>().m_tid == m_tid)
+        if (pHint.hintObj->GetArgs<HINT_TILEDELETED>().m_tid == m_tid)
         {
             m_bNoUpdate = TRUE;
             // close this view
