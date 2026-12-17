@@ -1787,6 +1787,8 @@ namespace CB
         return s;
     }
 
+#pragma push_macro("CMemFile")
+#undef CMemFile
     OwnerPtr<CFile> NewFile(const wxStreamBase& s)
     {
         if (dynamic_cast<const wxMemoryInputStream*>(&s))
@@ -2036,6 +2038,7 @@ namespace CB
         }
         mfcArchiveFile->Close();
     }
+#pragma pop_macro("CMemFile")
 
     Archive& Archive::operator<<(bool v)
     {
