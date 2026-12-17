@@ -764,8 +764,7 @@ BOOL CGamDoc::OnNewGame()
         return false;
     }
 
-    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
-    ar.m_pDocument = *this;
+    CB::Archive ar(*this, file, CB::Archive::bNoFlushOnDelete);
     ar.m_bForceFlat = FALSE;
 
     {
@@ -985,8 +984,7 @@ BOOL CGamDoc::DoSaveGameFile(const CB::string& pszFileName)
         return false;
     }
 
-    CB::Archive saveArchive(file, CB::Archive::bNoFlushOnDelete);
-    saveArchive.m_pDocument = *this;
+    CB::Archive saveArchive(*this, file, CB::Archive::bNoFlushOnDelete);
     saveArchive.m_bForceFlat = FALSE;
     TRY
     {
@@ -2254,8 +2252,7 @@ BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
     DeleteContents();
     SetModifiedFlag();  // dirty during de-serialize
 
-    CB::Archive loadArchive(pFile, CB::Archive::bNoFlushOnDelete);
-    loadArchive.m_pDocument = this;
+    CB::Archive loadArchive(*this, pFile, CB::Archive::bNoFlushOnDelete);
     loadArchive.m_bForceFlat = FALSE;
     TRY
     {
@@ -2296,8 +2293,7 @@ BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
         return false;
     }
 
-    CB::Archive saveArchive(pFile, CB::Archive::bNoFlushOnDelete);
-    saveArchive.m_pDocument = this;
+    CB::Archive saveArchive(*this, pFile, CB::Archive::bNoFlushOnDelete);
     saveArchive.m_bForceFlat = FALSE;
     TRY
     {

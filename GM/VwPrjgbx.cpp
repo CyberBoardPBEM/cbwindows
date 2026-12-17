@@ -876,17 +876,17 @@ void CGbxProjView::OnEditCopy(wxCommandEvent& /*event*/)
     TRY
     {
         wxMemoryOutputStream file;
-        CB::Archive ar(file);
+        CB::Archive ar(pDoc, file);
         pTMgr.CopyTileImagesToArchive(ar, tidtbl);
         ar.Close();
 
         wxMemoryOutputStream file2;
-        CB::Archive ar2(file2);
+        CB::Archive ar2(pDoc, file2);
         ar2 << tidtbl;
         ar2.Close();
 
         wxMemoryOutputStream file3;
-        CB::Archive ar3(file3);
+        CB::Archive ar3(pDoc, file3);
         ar3 << value_preserving_cast<uintptr_t>(pDoc.GetGameBoxID());
         ar3 << value_preserving_cast<uintptr_t>(wxGetProcessId());// To distinguish between same GBox in other files
         ar3.Close();
@@ -958,7 +958,7 @@ void CGbxProjView::OnEditPaste(wxCommandEvent& event)
             CB_VERIFY(wxTheClipboard->GetData(tiles));
             wxMemoryInputStream file(tiles.GetData(), tiles.GetDataSize());
 
-            CB::Archive ar(file);
+            CB::Archive ar(pDoc, file);
             int nCurSel = m_listTiles->GetTopSelectedItem();
             size_t nCurSel2 = nCurSel == wxNOT_FOUND ? Invalid_v<size_t> : value_preserving_cast<size_t>(nCurSel);
             pTMgr.CreateTilesFromTileImageArchive(ar, nGrp, &tidtbl, nCurSel2);
@@ -1021,7 +1021,7 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
                 CB_VERIFY(wxTheClipboard->GetData(tids));
                 wxMemoryInputStream file(tids.GetData(), tids.GetDataSize());
 
-                CB::Archive ar(file);
+                CB::Archive ar(pDoc, file);
                 std::vector<TileID> tidtbl;
                 ar >> tidtbl;
                 ar.Close();
@@ -1116,7 +1116,7 @@ void CGbxProjView::OnProjectSaveTileFile(wxCommandEvent& /*event*/)
             // wx reports error (asynchronously) automatically
             return;
         }
-        CB::Archive ar(file);
+        CB::Archive ar(pDoc, file);
         ar.Write(FILEGTLSIGNATURE, 4);
         // TODO:  if new format ever needed, use Features
         ar << (WORD)NumVersion(fileGtlVerMajor, fileGtlVerMinor);
@@ -1169,7 +1169,7 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
     wxBusyCursor busyCursor;
     TRY
     {
-        CB::Archive ar(file);
+        CB::Archive ar(pDoc, file);
         BYTE chSig[4];
         if (ar.Read(chSig, 4) != 4)
             AfxThrowMemoryException();

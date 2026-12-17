@@ -1827,7 +1827,8 @@ namespace CB
         }
     }
 
-    Archive::Archive(wxInputStream& pFile, unsigned nMode) :
+    Archive::Archive(CGamDoc& doc, wxInputStream& pFile, unsigned nMode) :
+        m_pDocument(&doc),
         mode(nMode | load),
         mfcArchiveFile(NewFile(pFile)),
         mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::load)
@@ -1835,7 +1836,8 @@ namespace CB
         wxIStreamImpl = &pFile;
     }
 
-    Archive::Archive(wxOutputStream& pFile, unsigned nMode) :
+    Archive::Archive(CGamDoc& doc, wxOutputStream& pFile, unsigned nMode) :
+        m_pDocument(&doc),
         mode(nMode),
         mfcArchiveFile(NewFile(pFile)),
         mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::store)

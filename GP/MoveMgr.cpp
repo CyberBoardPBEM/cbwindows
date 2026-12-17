@@ -1732,14 +1732,12 @@ CMoveList::~CMoveList()
 OwnerPtr<CMoveList> CMoveList::CloneMoveList(CGamDoc& pDoc, const CMoveList& pMoveList)
 {
     wxMemoryOutputStream oMemFile;
-    CB::Archive arStore(oMemFile);
-    arStore.m_pDocument = pDoc;
+    CB::Archive arStore(pDoc, oMemFile);
     pMoveList.Store(arStore);
     arStore.Close();
 
     wxMemoryInputStream iMemFile(oMemFile);
-    CB::Archive arLoad(iMemFile);
-    arLoad.m_pDocument = pDoc;
+    CB::Archive arLoad(pDoc, iMemFile);
     OwnerPtr<CMoveList> pNewMoveList = MakeOwner<CMoveList>();
     pNewMoveList->Load(arLoad);
     return pNewMoveList;
@@ -2485,7 +2483,7 @@ void CMoveList::Load(CB::Archive& ar)
             block of moves involving the same hidden board(s) */
         /* need to examine moves in original context,
             so push current state */
-        CGamDoc& doc = CheckedDeref(CB::ToCGamDoc(ar.m_pDocument));
+        CGamDoc& doc = *ar.m_pDocument;
         class PushGameState
         {
         public:

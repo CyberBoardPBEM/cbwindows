@@ -1447,10 +1447,11 @@ namespace CB
             bNoFlushOnDelete = CArchive::bNoFlushOnDelete,
         };
 
-        Archive(wxInputStream& pFile, unsigned nMode = 0);
-        Archive(wxOutputStream& pFile, unsigned nMode = 0);
+        Archive(CGamDoc& doc, wxInputStream& pFile, unsigned nMode = 0);
+        Archive(CGamDoc& doc, wxOutputStream& pFile, unsigned nMode = 0);
         ~Archive();
 
+        RefPtr<CGamDoc> m_pDocument;
         wxString GetFilePath() const;
         bool IsStoring() const { return !IsLoading(); }
         bool IsLoading() const { return mode & load; }
@@ -1509,7 +1510,6 @@ namespace CB
         }
     public:
         decltype(mfcArchive.m_bForceFlat)& m_bForceFlat = mfcArchive.m_bForceFlat;
-        decltype(mfcArchive.m_pDocument)& m_pDocument = mfcArchive.m_pDocument;
     };
 #pragma pop_macro("CArchive")
 }
@@ -2458,17 +2458,6 @@ namespace CB
         virtual const DocChildFrame& DoGetFrame() const;
         virtual const wxWindow& DoGetWindow() const = 0;
     };
-}
-
-// CGamDoc is currently a wxDoc in GM, CDoc in GP, so need workaround
-class CGamDoc;
-namespace CB
-{
-    const CGamDoc* ToCGamDoc(const CDocument* p);
-    inline CGamDoc* ToCGamDoc(CDocument* p)
-    {
-        return const_cast<CGamDoc*>(ToCGamDoc(static_cast<const CDocument*>(p)));
-    }
 }
 
 /* AfxGetApp() docs say it may return NULL during process

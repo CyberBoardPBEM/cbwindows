@@ -66,8 +66,7 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
         // wx reports error (asynchronously) automatically
         return;
     }
-    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
-    ar.m_pDocument = *this;
+    CB::Archive ar(*this, file, CB::Archive::bNoFlushOnDelete);
     ar.m_bForceFlat = FALSE;
 
     CHistRecord* pHist = NULL;
@@ -307,7 +306,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
         /* drop read-buffered data since next read
             will be at a different file offset */
         ar.Seek(pHist.m_dwFilePos, wxFromStart);
-        wxASSERT(ar.m_pDocument == *this);
+        wxASSERT(ar.m_pDocument == this);
         wxASSERT(!ar.m_bForceFlat);
 
         OwnerPtr<CMoveList> pMoves = MakeOwner<CMoveList>();
@@ -333,7 +332,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
             /* drop read-buffered data since next read
                 will be at a different file offset */
             ar.Seek(pHist.m_dwFilePos, wxFromStart);
-            wxASSERT(ar.m_pDocument == *this);
+            wxASSERT(ar.m_pDocument == this);
             wxASSERT(!ar.m_bForceFlat);
             SetLoadingVersion(NumVersion(0, 57));
             pMoves->Load(ar);

@@ -626,7 +626,7 @@ TileID CGamDoc::CreateTileFromDib(const CDib& pDib, size_t nTSet)
 
 void CGamDoc::Serialize(CB::Archive& ar)
 {
-    ar.m_pDocument = &*mfcDoc;
+    wxASSERT(ar.m_pDocument == this);
     if (ar.IsStoring())
     {
         // File Header
@@ -1110,8 +1110,7 @@ BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
     DeleteContents();
     SetModifiedFlag();  // dirty during de-serialize
 
-    CB::Archive loadArchive(pFile, CB::Archive::bNoFlushOnDelete);
-    loadArchive.m_pDocument = this;
+    CB::Archive loadArchive(*this, pFile, CB::Archive::bNoFlushOnDelete);
     loadArchive.m_bForceFlat = FALSE;
     TRY
     {
@@ -1152,8 +1151,7 @@ BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
         return false;
     }
 
-    CB::Archive saveArchive(pFile, CB::Archive::bNoFlushOnDelete);
-    saveArchive.m_pDocument = this;
+    CB::Archive saveArchive(*this, pFile, CB::Archive::bNoFlushOnDelete);
     saveArchive.m_bForceFlat = FALSE;
     TRY
     {
