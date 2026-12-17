@@ -470,12 +470,15 @@ namespace CB
 #define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
+#define CMemFile ***poison***
 #define CMenu ***poison***
+#define CObject ***poison***
 #define CPen ***poison***
 #define CPoint ***poison***
 #define CRect ***poison***
 #define CSize ***poison***
 #define CTime ***poison***
+#define CView ***poison***
 #define CWnd ***poison***
 #define HCURSOR ***poison***
 #define HFONT ***poison***
