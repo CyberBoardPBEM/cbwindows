@@ -119,27 +119,17 @@ enum EGamDocHint
     HINT_INVALID =                  -1,     // uninitialized Args
 };
 
-/*  KLUDGE:  CDocument::UpdateAllViews expects a CObject*, but
+/*  KLUDGE:  wxDocument::UpdateAllViews expects a wxObject*, but
     temporary objects are effectively const.  There are places
     where it's natural to use a temporary CGamDocHint, so
     CGamDocHint uses this adapter to make itself effectively
-    const while still exposing a non-const CObject*. */
+    const while still exposing a non-const wxObject*. */
 class CGamDocHint;
 class CGamDocHintRef : public wxObject
 {
 public:
     CGamDocHintRef(const CGamDocHint& h) : hint(h) {}
     operator const CGamDocHint&() { return hint; }
-private:
-    const CGamDocHint& hint;
-};
-
-// TEMP:  for forward to CDoc because we don't use wxView yet
-class CGamDocHintRefMfc : public CObject
-{
-public:
-    CGamDocHintRefMfc(const CGamDocHint& h) : hint(h) {}
-    operator const CGamDocHint& () { return hint; }
 private:
     const CGamDocHint& hint;
 };
