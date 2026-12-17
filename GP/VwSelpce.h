@@ -42,7 +42,7 @@ private:
     friend class CSelectedPieceViewContainer;
 #endif
     friend wxSelectedPieceView;
-    typedef CB::ProcessEventOverride<wxPanel> BASE;
+    typedef wxPanel BASE;
     CSelectedPieceView();
     void Initialize();
 
