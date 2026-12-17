@@ -98,13 +98,13 @@ void CTileSelView::OnInitialUpdate()
     SetScrollRate(8, 8);
 }
 
-void CTileSelView::OnUpdate(wxView* pSender, const CGmBoxHintWx& pHint)
+void CTileSelView::OnUpdate(wxView* pSender, const CGmBoxHint& pHint)
 {
-    CGamDocHint wHint = pHint.hint;
+    CGamDocHint wHint = pHint.GetHint();
 
     if (wHint == HINT_TILEDELETED)
     {
-        if (pHint.hintObj->GetArgs<HINT_TILEDELETED>().m_tid == m_tid)
+        if (pHint.GetArgs<HINT_TILEDELETED>().m_tid == m_tid)
         {
             m_bNoUpdate = TRUE;
             // close this view
@@ -232,7 +232,7 @@ void CTileSelView::UpdateDocumentTiles()
     // Finally handle various notifications
     CGmBoxHint hint;
     hint.GetArgs<HINT_TILEMODIFIED>().m_tid = m_tid;
-    pDoc.UpdateAllViews(&*view, CGmBoxHintWx(HINT_TILEMODIFIED, &hint));
+    pDoc.UpdateAllViews(&*view, hint);
     pDoc.SetModifiedFlag();
 }
 

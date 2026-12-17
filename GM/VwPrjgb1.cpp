@@ -1,6 +1,6 @@
 // VwPrjgb1.cpp : Support file for vwprjgbx.cpp
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -125,7 +125,7 @@ void CGbxProjView::DoBoardDelete()
         pDoc.GetBoardManager().DeleteBoard(nBrd);
 
         // Make sure any views on the board are closed.
-        pDoc.UpdateAllViews(NULL, HINT_BOARDDELETED, &hint);
+        pDoc.UpdateAllViews(NULL, hint);
 
         pDoc.SetModifiedFlag();
         pDoc.IncrMajorRevLevel();
@@ -175,7 +175,7 @@ void CGbxProjView::DoBoardClone()
     }
     END_CATCH_ALL
 
-    pDoc.UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+    pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
     pDoc.SetModifiedFlag();
 }
 
@@ -243,7 +243,7 @@ void CGbxProjView::DoTileGroupProperty()
     {
         pTMgr.SetTransparentColor(dlg.m_crTrans);
         pTMgr.GetTileSet(nGrp).SetName(dlg.m_strName);
-        pDoc.UpdateAllViews(NULL, HINT_TILESETPROPCHANGE, NULL);
+        pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_TILESETPROPCHANGE));
         pDoc.SetModifiedFlag();
     }
 }
@@ -271,7 +271,7 @@ void CGbxProjView::DoTileGroupDelete()
         // Make sure any views on the tileset informed.
         CGmBoxHint hint;
         hint.GetArgs<HINT_TILESETDELETED>().m_tileSet = nGrp;
-        pDoc.UpdateAllViews(NULL, HINT_TILESETDELETED, &hint);
+        pDoc.UpdateAllViews(NULL, hint);
         pDoc.SetModifiedFlag();
         pDoc.IncrMajorRevLevel();
     }
@@ -299,7 +299,7 @@ void CGbxProjView::DoTileNew()
             *wxWHITE);
         CGmBoxHint hint;
         hint.GetArgs<HINT_TILECREATED>().m_tid = tidNew;
-        pDoc.UpdateAllViews(NULL, HINT_TILECREATED, &hint);
+        pDoc.UpdateAllViews(NULL, hint);
         wxBitEditView::New(pDoc, tidNew);
         pDoc.SetModifiedFlag();
     }
@@ -369,7 +369,7 @@ void CGbxProjView::DoTileClone()
 
         CGmBoxHint hint;
         hint.GetArgs<HINT_TILECREATED>().m_tid = tidNew;
-        pDoc.UpdateAllViews(NULL, HINT_TILECREATED, &hint);
+        pDoc.UpdateAllViews(NULL, hint);
 
         wxBitEditView::New(pDoc, tidNew);
     }
@@ -402,7 +402,7 @@ void CGbxProjView::DoTileDelete()
         pTMgr.DeleteTile(tidtbl[i]);
         CGmBoxHint hint;
         hint.GetArgs<HINT_TILEDELETED>().m_tid = tidtbl[i];
-        pDoc.UpdateAllViews(NULL, HINT_TILEDELETED, &hint);
+        pDoc.UpdateAllViews(NULL, hint);
     }
     pDoc.NotifyTileDatabaseChange();
     pDoc.SetModifiedFlag();
@@ -455,7 +455,7 @@ void CGbxProjView::DoPieceGroupProperty()
     if (dlg.ShowModal() == wxID_OK)
     {
         pPMgr.GetPieceSet(nGrp).SetName(dlg.m_strName);
-        pDoc.UpdateAllViews(NULL, HINT_PIECESETPROPCHANGE, NULL);
+        pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_PIECESETPROPCHANGE));
         pDoc.SetModifiedFlag();
     }
 }
@@ -479,7 +479,7 @@ void CGbxProjView::DoPieceGroupDelete()
         // Make sure any views on the tileset informed.
         CGmBoxHint hint;
         hint.GetArgs<HINT_PIECESETDELETED>().m_pieceSet = nGrp;
-        pDoc.UpdateAllViews(NULL, HINT_PIECESETDELETED, &hint);
+        pDoc.UpdateAllViews(NULL, hint);
         pDoc.SetModifiedFlag();
         pDoc.IncrMajorRevLevel();
     }
@@ -497,7 +497,7 @@ void CGbxProjView::DoPieceNew()
     CPieceNewDialog dlg(pDoc, nGrp);
 
     dlg.ShowModal();
-    pDoc.UpdateAllViews(NULL, HINT_PIECESETPROPCHANGE, NULL);
+    pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_PIECESETPROPCHANGE));
     pDoc.SetModifiedFlag();
 }
 
@@ -571,7 +571,7 @@ void CGbxProjView::DoPieceEdit()
             }
         }
     }
-    pDoc.UpdateAllViews(NULL, HINT_PIECESETPROPCHANGE, NULL);
+    pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_PIECESETPROPCHANGE));
     pDoc.SetModifiedFlag();
 }
 
@@ -593,7 +593,7 @@ void CGbxProjView::DoPieceDelete()
     for (size_t i = size_t(0); i < pieces.size(); i++)
         pDoc.GetPieceManager().DeletePiece(pieces[i], &pDoc.GetGameStringMap());
 
-    pDoc.UpdateAllViews(NULL, HINT_PIECEDELETED, NULL);
+    pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_PIECEDELETED));
     pDoc.SetModifiedFlag();
     pDoc.IncrMajorRevLevel();
 }
@@ -647,7 +647,7 @@ void CGbxProjView::DoMarkGroupProperty()
         pMSet.SetName(dlg.m_strName);
         pMSet.SetMarkerTrayContentVisibility(dlg.m_nMarkerViz);
 
-        pDoc.UpdateAllViews(NULL, HINT_MARKERSETPROPCHANGE, NULL);
+        pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_MARKERSETPROPCHANGE));
         pDoc.SetModifiedFlag();
     }
 }
@@ -670,7 +670,7 @@ void CGbxProjView::DoMarkGroupDelete()
 
         CGmBoxHint hint;
         hint.GetArgs<HINT_MARKSETDELETED>().m_markSet = nGrp;
-        pDoc.UpdateAllViews(NULL, HINT_MARKSETDELETED, &hint);
+        pDoc.UpdateAllViews(NULL, hint);
         pDoc.SetModifiedFlag();
         pDoc.IncrMajorRevLevel();
     }
@@ -690,7 +690,7 @@ void CGbxProjView::DoMarkNew()
     dlg.m_nMSet = nGrp;
 
     dlg.ShowModal();
-    pDoc.UpdateAllViews(NULL, HINT_MARKERSETPROPCHANGE, NULL);
+    pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_MARKERSETPROPCHANGE));
     pDoc.SetModifiedFlag();
 }
 
@@ -742,7 +742,7 @@ void CGbxProjView::DoMarkEdit()
             }
         }
     }
-    pDoc.UpdateAllViews(NULL, HINT_MARKERSETPROPCHANGE, NULL);
+    pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_MARKERSETPROPCHANGE));
     pDoc.SetModifiedFlag();
 }
 
@@ -764,7 +764,7 @@ void CGbxProjView::DoMarkDelete()
     for (size_t i = size_t(0); i < markers.size(); i++)
         pDoc.GetMarkManager().DeleteMark(markers[i], &pDoc.GetGameStringMap());
 
-    pDoc.UpdateAllViews(NULL, HINT_MARKERDELETED, NULL);
+    pDoc.UpdateAllViews(NULL, CGmBoxHint(HINT_MARKERDELETED));
     pDoc.SetModifiedFlag();
     pDoc.IncrMajorRevLevel();
 }

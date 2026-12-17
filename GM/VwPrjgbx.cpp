@@ -971,7 +971,7 @@ void CGbxProjView::OnEditPaste(wxCommandEvent& event)
         {
             CGmBoxHint hint;
             hint.GetArgs<HINT_TILECREATED>().m_tid = tidtbl[i];
-            pDoc.UpdateAllViews(NULL, HINT_TILECREATED, &hint);
+            pDoc.UpdateAllViews(NULL, hint);
         }
         m_listTiles->SetCurSelsMapped(tidtbl);
         m_listTiles->ShowFirstSelection();
@@ -1203,7 +1203,7 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
         {
             CGmBoxHint hint;
             hint.GetArgs<HINT_TILECREATED>().m_tid = tidtbl[i];
-            pDoc.UpdateAllViews(NULL, HINT_TILECREATED, &hint);
+            pDoc.UpdateAllViews(NULL, hint);
         }
         m_listTiles->SetCurSelsMapped(tidtbl);
         m_listTiles->ShowFirstSelection();
@@ -1502,8 +1502,9 @@ bool wxGbxProjView::OnCreate(wxDocument* doc, long flags)
 
 void wxGbxProjView::OnUpdate(wxView* sender, wxObject* hint /*= nullptr*/)
 {
-    CGmBoxHintWx* gbxHint = dynamic_cast<CGmBoxHintWx*>(hint);
-    if (gbxHint && gbxHint->hint == HINT_DOCREADY)
+    CGmBoxHintRef* gbxHintRef = dynamic_cast<CGmBoxHintRef*>(hint);
+    const CGmBoxHint& gbxHint = gbxHintRef ? *gbxHintRef : CGmBoxHintRef(HINT_INVALID);
+    if (gbxHint.GetHint() == HINT_DOCREADY)
     {
         new CGbxProjView(*this);
         GetFrame().Show();

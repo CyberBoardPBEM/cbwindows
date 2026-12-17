@@ -172,7 +172,7 @@ public:
     BOOL PreCreateWindow(CREATESTRUCT& cs) override;
 #endif
     void OnInitialUpdate();
-    void OnUpdate(wxView* pSender, const CGmBoxHintWx& pHint);
+    void OnUpdate(wxView* pSender, const CGmBoxHint& pHint);
 
 protected:
     // ------------ //

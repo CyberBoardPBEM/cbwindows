@@ -946,10 +946,6 @@ public:
     ~CGamDocMfc() override = default;
 
 public:
-    // Forced override of this (note not virtual)
-    void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
-        CObject* pHint = NULL) { wxASSERT(!"Do not use!  (use CGamDoc)"); }
-
 #ifdef _DEBUG
     virtual void AssertValid() const override
         { wxDoc->AssertValid(); }
