@@ -119,8 +119,7 @@ wxEND_EVENT_TABLE()
 
 ///////////////////////////////////////////////////////////////////////
 
-CGamDoc::CGamDoc() :
-    mfcDoc(new CGamDocMfc(*this))
+CGamDoc::CGamDoc()
 {
     m_pBMgr = NULL;
     m_pTMgr = NULL;
@@ -212,8 +211,6 @@ bool CGamDoc::OnSaveModified()
 
 bool CGamDoc::OnNewDocument()
 {
-    if (!mfcDoc->CDocument::OnNewDocument())
-        return FALSE;
     if (!wxDocument::OnNewDocument())
     {
         return false;
@@ -325,22 +322,7 @@ CGamDoc::~CGamDoc()
     m_bMajorRevIncd = FALSE;
     CColorPalette::CustomColorsClear(m_pCustomColors);
 
-    mfcDoc->CDocument::DeleteContents();
     wxDocument::DeleteContents();
-}
-
-// wxDocument
-// Called by OnSaveDocument and OnOpenDocument to implement standard
-// Save/Load behaviour. Re-implement in derived class for custom
-// behaviour.
-bool CGamDoc::DoSaveDocument(const wxString& file)
-{
-    return mfcDoc->OnSaveDocument(file);
-}
-
-bool CGamDoc::DoOpenDocument(const wxString& file)
-{
-    return mfcDoc->OnOpenDocument(file);
 }
 
 ///////////////////////////////////////////////////////////////////////
@@ -855,22 +837,6 @@ void CGamDoc::Serialize(CB::Archive& ar)
 }
 
 /////////////////////////////////////////////////////////////////////////////
-// CGamDoc diagnostics
-
-#ifdef _DEBUG
-void CGamDoc::AssertValid() const
-{
-    mfcDoc->CDocument::AssertValid();
-}
-
-void CGamDoc::Dump(CDumpContext& dc) const
-{
-    mfcDoc->CDocument::Dump(dc);
-}
-
-#endif //_DEBUG
-
-/////////////////////////////////////////////////////////////////////////////
 // CGamDoc commands
 
 void CGamDoc::OnEditGbxProperties()
@@ -1055,93 +1021,4 @@ void CGamDoc::OnUpdateEnable(wxUpdateUIEvent& pCmdUI)
 void CGamDoc::OnExportGamebox(wxCommandEvent& /*event*/)
 {
     //TBD??? Formally used as experimental XML exporter.
-}
-
-// copied from MFC source, but changed to use CB::Archive
-// TODO:  replace this
-#define DELETE_EXCEPTION(e) do { if(e) { e->Delete(); } } while (0)
-BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
-{
-#ifdef _DEBUG
-    if (IsModified())
-        TRACE(traceAppMsg, 0, "Warning: OnOpenDocument replaces an unsaved document.\n");
-#endif
-
-    ENSURE(lpszPathName);
-
-    wxFFileInputStream pFile(lpszPathName);
-    if (!pFile.IsOk())
-    {
-        // wx reports error (asynchronously) automatically
-        return false;
-    }
-
-    DeleteContents();
-    SetModifiedFlag();  // dirty during de-serialize
-
-    CB::Archive loadArchive(*this, pFile, CB::Archive::bNoFlushOnDelete);
-    loadArchive.m_bForceFlat = FALSE;
-    TRY
-    {
-        CWaitCursor wait;
-        if (pFile.GetLength() != 0)
-            wxDoc->Serialize(loadArchive);     // load me
-        loadArchive.Close();
-    }
-    CATCH_ALL(e)
-    {
-        DeleteContents();   // remove failed contents
-
-        TRY
-        {
-            ReportSaveLoadException(lpszPathName, e,
-                FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
-        }
-        END_TRY
-        DELETE_EXCEPTION(e);
-        return FALSE;
-    }
-    END_CATCH_ALL
-
-    SetModifiedFlag(FALSE);     // start off with unmodified
-
-    return TRUE;
-}
-
-BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
-{
-    ENSURE(lpszPathName);
-
-    CB::TempFFileOutputStream pFile(lpszPathName);
-
-    if (!pFile.IsOk())
-    {
-        // wx reports error (asynchronously) automatically
-        return false;
-    }
-
-    CB::Archive saveArchive(*this, pFile, CB::Archive::bNoFlushOnDelete);
-    saveArchive.m_bForceFlat = FALSE;
-    TRY
-    {
-        CWaitCursor wait;
-        wxDoc->Serialize(saveArchive);     // save me
-        saveArchive.Close();
-    }
-    CATCH_ALL(e)
-    {
-        TRY
-        {
-            ReportSaveLoadException(lpszPathName, e,
-                TRUE, AFX_IDP_FAILED_TO_SAVE_DOC);
-        }
-        END_TRY
-        DELETE_EXCEPTION(e);
-        return FALSE;
-    }
-    END_CATCH_ALL
-
-    SetModifiedFlag(FALSE);     // back to unmodified
-
-    return TRUE;        // success
 }

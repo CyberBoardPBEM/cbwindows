@@ -350,6 +350,124 @@ void CB::SendEventToDescendants(wxWindow& wnd, wxEvent& event, bool deep /*= tru
     }
 }
 
+/////////////////////////////////////////////////////////////////////////////
+// CB::Document diagnostics
+
+#ifdef _DEBUG
+void CB::Document::AssertValid() const
+{
+    AfxThrowNotSupportedException();
+}
+
+void CB::Document::Dump(CDumpContext& dc) const
+{
+    AfxThrowNotSupportedException();
+}
+
+#endif //_DEBUG
+
+// Called by OnSaveDocument and OnOpenDocument to implement standard
+// Save/Load behaviour. Re-implement in derived class for custom
+// behaviour.
+bool CB::Document::DoSaveDocument(const wxString& lpszPathName)
+{
+    ENSURE(lpszPathName);
+
+    CB::TempFFileOutputStream pFile(lpszPathName);
+
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    CB::Archive saveArchive(dynamic_cast<CGamDoc&>(*this), pFile, CB::Archive::bNoFlushOnDelete);
+    saveArchive.m_bForceFlat = FALSE;
+    try
+    {
+        try
+        {
+            CWaitCursor wait;
+            Serialize(saveArchive);     // save me
+            saveArchive.Close();
+        }
+        catch (CException* e)
+        {
+            CB::string err = std::format(L"{}", *e);
+            e->Delete();
+            throw std::runtime_error(err.std_str());
+        }
+    }
+    catch (std::exception& e)
+    {
+        CB::string err = std::format(L"Save {} exception:  {}", lpszPathName, e.what());
+        wxMessageBox(err,
+                        CB::GetAppName(),
+                        wxOK | wxICON_EXCLAMATION);
+        return FALSE;
+    }
+
+    SetModifiedFlag(FALSE);     // back to unmodified
+
+    return TRUE;        // success
+}
+
+// based on MFC source, but adapted for CB
+bool CB::Document::DoOpenDocument(const wxString& lpszPathName)
+{
+#ifdef _DEBUG
+    if (IsModified())
+        TRACE(traceAppMsg, 0, "Warning: OnOpenDocument replaces an unsaved document.\n");
+#endif
+
+    ENSURE(lpszPathName);
+
+    wxFFileInputStream pFile(lpszPathName);
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    DeleteContents();
+    SetModifiedFlag();  // dirty during de-serialize
+
+    CB::Archive loadArchive(dynamic_cast<CGamDoc&>(*this), pFile, CB::Archive::bNoFlushOnDelete);
+    loadArchive.m_bForceFlat = FALSE;
+    try
+    {
+        try
+        {
+            CWaitCursor wait;
+            if (pFile.GetLength() != 0)
+                Serialize(loadArchive);     // load me
+            loadArchive.Close();
+        }
+        catch (CException* e)
+        {
+            CB::string err = std::format(L"{}", *e);
+            e->Delete();
+            throw std::runtime_error(err.std_str());
+        }
+    }
+    catch (std::exception& e)
+    {
+        DeleteContents();   // remove failed contents
+        // avoid close doc msg box
+        SetModifiedFlag(false);
+
+        CB::string err = std::format(L"Open {} error:  {}", lpszPathName, e.what());
+        wxMessageBox(err,
+                        CB::GetAppName(),
+                        wxOK | wxICON_EXCLAMATION);
+        return FALSE;
+    }
+
+    SetModifiedFlag(FALSE);     // start off with unmodified
+
+    return TRUE;
+}
+
 CB::View::View() = default;
 CB::View::~View() = default;
 

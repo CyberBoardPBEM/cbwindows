@@ -108,19 +108,6 @@ void CGamDoc::Serialize(CB::Archive& ar)
     SetFileFeatures(GetCBFeatures());
 }
 
-#ifdef _DEBUG
-void CGamDoc::AssertValid() const
-{
-    mfcDoc->CDocument::AssertValid();
-}
-
-void CGamDoc::Dump(CDumpContext& dc) const
-{
-    mfcDoc->CDocument::Dump(dc);
-}
-
-#endif //_DEBUG
-
 /////////////////////////////////////////////////////////////////////////////
 
 void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
