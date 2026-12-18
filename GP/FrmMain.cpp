@@ -815,15 +815,10 @@ void CMainFrame::UpdatePaletteWindow(wxWindow& pWnd, BOOL bIsOn)
 
 /////////////////////////////////////////////////////////////////////////////
 
-CDocument* CMainFrame::GetCurrentDocument()
+wxDocument* CMainFrame::GetCurrentDocument()
 {
     wxDocManager& docMgr = CheckedDeref(wxDocManager::GetDocumentManager());
-    wxDocument* doc = docMgr.GetCurrentDocument();
-    if (!doc)
-    {
-        return nullptr;
-    }
-    return dynamic_cast<CGamDoc&>(*doc);
+    return docMgr.GetCurrentDocument();
 }
 
 CReadMsgWnd& CMainFrame::GetMessageWindow()

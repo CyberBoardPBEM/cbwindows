@@ -219,20 +219,11 @@ public:
 class CDib;
 class CPieceManager;
 class CMarkManager;
-class CGamDocMfc;
 class wxBitEditView;
 class wxBrdEditView;
 
-class CGamDoc : public wxDocument
+class CGamDoc : public CB::Document
 {
-// impersonate CDocument
-public:
-    operator const CGamDocMfc&() const { return *mfcDoc; }
-    operator CGamDocMfc&() { return *mfcDoc; }
-    operator const CGamDocMfc*() const { return &*mfcDoc; }
-    operator CGamDocMfc*() { return &*mfcDoc; }
-    void SetModifiedFlag(BOOL b = TRUE) { Modify(b); }
-
 private:
     friend class CGbxProjView;
 
@@ -359,23 +350,12 @@ protected:
 
 public:
     ~CGamDoc() override;
-    void Serialize(CB::Archive& ar);
-#ifdef _DEBUG
-    void AssertValid() const;
-    void Dump(CDumpContext& dc) const;
-#endif
+    void Serialize(CB::Archive& ar) override;
 
 protected:
     bool OnNewDocument() override;
     bool OnOpenDocument(const wxString&  lpszPathName) override;
     bool OnSaveDocument(const wxString& lpszPathName) override;
-
-    // wxDocument
-    // Called by OnSaveDocument and OnOpenDocument to implement standard
-    // Save/Load behaviour. Re-implement in derived class for custom
-    // behaviour.
-    bool DoSaveDocument(const wxString& file) override;
-    bool DoOpenDocument(const wxString& file) override;
 
 protected:
     void OnEditGbxProperties();
@@ -400,45 +380,7 @@ public:
     void OnExportGamebox(wxCommandEvent& event);
 
 private:
-    OwnerPtr<CGamDocMfc> mfcDoc;
     unsigned saveMods = 0;
-
-    friend CGamDocMfc;
-};
-
-class CGamDocMfc : public CDocument
-{
-public:
-    operator const CGamDoc&() const { return *wxDoc; }
-    operator CGamDoc&() { return *wxDoc; }
-    operator const CGamDoc*() const { return &*wxDoc; }
-    operator CGamDoc*() { return &*wxDoc; }
-
-protected:
-    CGamDocMfc(CGamDoc& wd) : wxDoc(&wd) {}
-public:
-    ~CGamDocMfc() override = default;
-
-public:
-#ifdef _DEBUG
-    virtual void AssertValid() const override
-        { wxDoc->AssertValid(); }
-    virtual void Dump(CDumpContext& dc) const override
-        { wxDoc->Dump(dc); }
-#endif
-
-protected:
-    virtual BOOL OnNewDocument() override
-        { return wxDoc->OnNewDocument(); }
-    virtual BOOL OnOpenDocument(LPCTSTR lpszPathName) override;
-    virtual BOOL OnSaveDocument(LPCTSTR pszPathName) override;
-    virtual void DeleteContents() override
-        { CB_VERIFY(wxDoc->DeleteContents()); }
-
-private:
-    RefPtr<CGamDoc> wxDoc;
-
-    friend CGamDoc;
 };
 
 #endif

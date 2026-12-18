@@ -644,13 +644,6 @@ void CGpApp::Delay(int nMilliSecs, BOOL* pbBailOut /* = NULL */)
     }
 }
 
-//////////////////////////////////////////////////////////////////////////////
-
-CDocument* CGpApp::GetCurrentDocument()
-{
-    return GetMainFrame()->GetCurrentDocument();
-}
-
 /////////////////////////////////////////////////////////////////////////////
 // CAboutDlg dialog used for App About
 

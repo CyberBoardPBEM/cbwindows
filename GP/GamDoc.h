@@ -85,7 +85,6 @@ class CGsnProjView;
 class CSendMsgDialog;
 class CMarkerPalette;
 class CTrayPalette;
-class CGamDocMfc;
 
 class CModelessDialogCleaner
 {
@@ -299,16 +298,9 @@ public:
 
 ////////////////////////////////////////////////////////////////
 
-class CGamDoc : public wxDocument
+class CGamDoc : public CB::Document
 {
     wxDECLARE_DYNAMIC_CLASS(CGamDoc);
-// impersonate CDocument
-public:
-    operator const CGamDocMfc&() const { return *mfcDoc; }
-    operator CGamDocMfc&() { return *mfcDoc; }
-    operator const CGamDocMfc*() const { return &*mfcDoc; }
-    operator CGamDocMfc*() { return &*mfcDoc; }
-    void SetModifiedFlag(BOOL b = TRUE) { Modify(b); }
 
 protected: // create from serialization only
     CGamDoc();
@@ -775,11 +767,7 @@ public:
     bool OnCloseDocument() override;
 #endif
     // Serialization support...
-    void Serialize(CB::Archive& ar);   // Overridden for document I/O
-#ifdef _DEBUG
-    void AssertValid() const;
-    void Dump(CDumpContext& dc) const;
-#endif
+    void Serialize(CB::Archive& ar) override;   // Overridden for document I/O
 
 protected:
 #if 0
@@ -792,13 +780,6 @@ protected:
     bool OnSaveDocument(const wxString& pszPathName) override;
     bool OnOpenDocument(const wxString& pszPathName) override;
     bool DeleteContents() override;
-
-    // wxDocument
-    // Called by OnSaveDocument and OnOpenDocument to implement standard
-    // Save/Load behaviour. Re-implement in derived class for custom
-    // behaviour.
-    bool DoSaveDocument(const wxString& file) override;
-    bool DoOpenDocument(const wxString& file) override;
 #endif
 
     BOOL DoSaveGameFile(const CB::string& pszFileName);
@@ -925,58 +906,6 @@ protected:
 #endif
     void OnUpdateEnable(wxUpdateUIEvent& pCmdUI);
     wxDECLARE_EVENT_TABLE();
-
-private:
-    OwnerPtr<CGamDocMfc> mfcDoc;
-
-    friend CGamDocMfc;
-};
-
-class CGamDocMfc : public CB::OnCmdMsgOverride<CDocument, true>
-{
-    DECLARE_DYNAMIC(CGamDocMfc)
-public:
-    operator const CGamDoc&() const { return *wxDoc; }
-    operator CGamDoc&() { return *wxDoc; }
-    operator const CGamDoc*() const { return &*wxDoc; }
-    operator CGamDoc*() { return &*wxDoc; }
-    operator RefPtr<CGamDoc>() { return &*wxDoc; }
-
-private:
-    CGamDocMfc(CGamDoc& wd) : wxDoc(&wd) {}
-public:
-    ~CGamDocMfc() override = default;
-
-public:
-#ifdef _DEBUG
-    virtual void AssertValid() const override
-        { wxDoc->AssertValid(); }
-    virtual void Dump(CDumpContext& dc) const override
-        { wxDoc->Dump(dc); }
-#endif
-
-    BOOL IsModified() override
-        { return wxDoc->IsModified(); }
-    void SetModifiedFlag(BOOL bModified = TRUE) override
-        { wxDoc->SetModifiedFlag(bModified); }
-
-protected:
-    BOOL OnNewDocument() override { return wxDoc->OnNewDocument(); }
-    BOOL OnOpenDocument(LPCTSTR lpszPathName) override;
-    BOOL OnSaveDocument(LPCTSTR pszPathName) override;
-    void DeleteContents() override { CB_VERIFY(wxDoc->DeleteContents()); }
-
-private:
-    // IGetEvtHandler
-    wxEvtHandler& Get() override
-    {
-        return *wxDoc;
-    }
-
-    RefPtr<CGamDoc> wxDoc;
-
-    typedef CB::OnCmdMsgOverride<CDocument, true> BASE;
-    friend CGamDoc;
 };
 
 /////////////////////////////////////////////////////////////////////////////

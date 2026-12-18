@@ -467,6 +467,7 @@ namespace CB
 #define CDataExchange ***poison***
 #define CDC ***poison***
 #define CDocTemplate ***poison***
+#define CDocument ***poison***
 #define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
@@ -2417,6 +2418,28 @@ namespace CB
     };
 #endif
 
+    class Document : public wxDocument
+    {
+    // impersonate CDocument
+    public:
+        void SetModifiedFlag(BOOL b = TRUE) { Modify(b); }
+
+#ifdef _DEBUG
+        void AssertValid() const;
+        void Dump(CDumpContext& dc) const;
+#endif
+
+    protected:
+        // wxDocument
+        // Called by OnSaveDocument and OnOpenDocument to implement standard
+        // Save/Load behaviour. Re-implement in derived class for custom
+        // behaviour.
+        bool DoSaveDocument(const wxString& file) override;
+        bool DoOpenDocument(const wxString& file) override;
+
+        virtual void Serialize(CB::Archive& ar) = 0;
+    };
+
     /* wxView must be separate from wxWindow
         (see https://groups.google.com/g/wx-dev/c/xMK4zYT3FFQ/m/kR9JmczbBAAJ) */
     /* wx passes events to wxView, but, for historical reasons, all
@@ -3054,6 +3077,22 @@ namespace CB
 
     string ToString(const wxWindow& o);
 }
+
+template<typename CharT>
+struct std::formatter<CException, CharT> : private std::formatter<std::basic_string<CharT>, CharT>
+{
+private:
+    using BASE = formatter<std::basic_string<CharT>, CharT>;
+public:
+    using BASE::parse;
+
+    template<typename FormatContext>
+    FormatContext::iterator format(const CException& e, FormatContext& ctx) const
+    {
+        CB::string s = typeid(e).name();
+        return BASE::format(s, ctx);
+    }
+};
 
 template<typename CharT>
 struct std::formatter<wxStreamError, CharT> : private std::formatter<std::basic_string<CharT>, CharT>
