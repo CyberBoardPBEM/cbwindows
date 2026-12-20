@@ -582,12 +582,12 @@ void CGamDoc::Serialize(CB::Archive& ar)
     {
         // File Header
         ar.Write(FILEGBXSIGNATURE, 4);
-        ar << (BYTE)fileGbxVerMajor;
-        ar << (BYTE)fileGbxVerMinor;
+        ar << (BYTE)fileGbxVerMajor();
+        ar << (BYTE)fileGbxVerMinor();
 
         // leave space for pointer to feature list at end of file
         uint64_t offsetOffsetFeatureTable = UINT64_MAX;
-        if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) >= NumVersion(5, 0))
         {
             offsetOffsetFeatureTable = ar.Tell();
             ar << uint64_t(0);
@@ -625,12 +625,12 @@ void CGamDoc::Serialize(CB::Archive& ar)
             }
             c_fileFeatures.Add(ftrImgBMPZlib);
         }
-        else if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) == NumVersion(4, 0)) {
+        else if (NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) == NumVersion(4, 0)) {
             c_fileFeatures = GetCBFile4Features();
         }
         else
         {
-            ASSERT(NumVersion(fileGmvVerMajor, fileGmvVerMinor) <= NumVersion(3, 90));
+            wxASSERT(NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) <= NumVersion(3, 90));
             c_fileFeatures = Features();
         }
 
@@ -676,7 +676,7 @@ void CGamDoc::Serialize(CB::Archive& ar)
         CColorPalette::CustomColorsSerialize(ar, m_pCustomColors);
 
         // serialize done, so write features now
-        if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) >= NumVersion(5, 0))
         {
             uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
@@ -722,7 +722,7 @@ void CGamDoc::Serialize(CB::Archive& ar)
                 {
                     wxASSERT(!"exception");
                     // report file too new
-                    verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor + 1);
+                    verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor() + 1);
                 }
             }
             else if (NumVersion(verMajor, verMinor) == NumVersion(4, 0))
@@ -736,14 +736,14 @@ void CGamDoc::Serialize(CB::Archive& ar)
             }
 
             if (NumVersion(verMajor, verMinor) >
-                NumVersion(fileGbxVerMajor, fileGbxVerMinor) &&
+                NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) &&
                 // file 3.90 is the same as 3.10
                 NumVersion(verMajor, verMinor) != NumVersion(3, 90))
             {
                 AfxMessageBox(IDS_ERR_GAMEBOXNEWER, MB_OK | MB_ICONEXCLAMATION);
                 AfxThrowArchiveException(CArchiveException::genericException);
             }
-            if (NumVersion(verMajor, verMinor) < NumVersion(fileGbxVerMajor, fileGbxVerMinor))
+            if (NumVersion(verMajor, verMinor) < NumVersion(fileGbxVerMajor(), fileGbxVerMinor()))
             {
                 if (AfxMessageBox(IDS_WARN_FILE_UPGRADE,
                     MB_OKCANCEL | MB_DEFBUTTON2 | MB_ICONWARNING) != IDOK)
@@ -752,7 +752,7 @@ void CGamDoc::Serialize(CB::Archive& ar)
                 }
             }
             SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(verMajor, verMinor),
-                                                            NumVersion(fileGbxVerMajor, fileGbxVerMinor));
+                                                            NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
             SetFileFeaturesGuard setFileFeaturesGuard(ar, std::move(fileFeatures),
                                                             Features(GetCBFeatures()));
             ar >> bucket;           // Eat program version

@@ -176,6 +176,9 @@ CWinApp& CbGetApp()
 {
     return CGpApp::Get();
 }
+namespace {
+    const CWinApp& ensureAppCreatedDuringGlobalInit = CbGetApp();
+}
 
 bool wxCGpApp::OnInit()
 {
@@ -711,10 +714,10 @@ static const CB::string szGenDate = __DATE__;
 bool CAboutDlg::TransferDataToWindow()
 {
     SetupVersion(*m_staticProgVer, progVerMajor, progVerMinor, IDP_PROGVER);
-    SetupVersion(*m_staticGBXVer, fileGbxVerMajor, fileGbxVerMinor, IDP_GBXVER);
-    SetupVersion(*m_staticGSNVer, fileGsnVerMajor, fileGsnVerMinor, IDP_GSNVER);
-    SetupVersion(*m_staticGAMVer, fileGamVerMajor, fileGamVerMinor, IDP_GAMVER);
-    SetupVersion(*m_staticGMVVer, fileGmvVerMajor, fileGmvVerMinor, IDP_GMVVER);
+    SetupVersion(*m_staticGBXVer, fileGbxVerMajor(), fileGbxVerMinor(), IDP_GBXVER);
+    SetupVersion(*m_staticGSNVer, fileGsnVerMajor(), fileGsnVerMinor(), IDP_GSNVER);
+    SetupVersion(*m_staticGAMVer, fileGamVerMajor(), fileGamVerMinor(), IDP_GAMVER);
+    SetupVersion(*m_staticGMVVer, fileGmvVerMajor(), fileGmvVerMinor(), IDP_GMVVER);
 #ifdef _DEBUG
     m_staticGenDate->SetLabel(szGenDate);
 #else

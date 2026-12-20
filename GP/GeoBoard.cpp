@@ -824,7 +824,7 @@ OwnerPtr<CBoard> CBoard::Clone(CGamDoc& doc, Rotation90 r) const
     // we may be loading an earlier version game or scenario. In
     // this case the board data has already been upgraded. Make
     // a copy of the current loading version so we can restore it.
-    CGamDoc::SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
+    CGamDoc::SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()));
 
     wxMemoryOutputStream oFile;
     CB::Archive arSave(doc, oFile);

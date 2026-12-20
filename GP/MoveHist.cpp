@@ -86,7 +86,7 @@ void CHistoryTable::Serialize(CB::Archive& ar)
 
 CHistRecord::CHistRecord()
 {
-    m_nGamFileVersion = NumVersion(fileGamVerMajor, fileGamVerMinor);
+    m_nGamFileVersion = NumVersion(fileGamVerMajor(), fileGamVerMinor());
     m_dwFilePos = uint32_t(0);
     m_pMList = nullptr;
 }
