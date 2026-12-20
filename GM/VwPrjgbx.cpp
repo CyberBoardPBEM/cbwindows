@@ -1119,7 +1119,7 @@ void CGbxProjView::OnProjectSaveTileFile(wxCommandEvent& /*event*/)
         CB::Archive ar(pDoc, file);
         ar.Write(FILEGTLSIGNATURE, 4);
         // TODO:  if new format ever needed, use Features
-        ar << (WORD)NumVersion(fileGtlVerMajor, fileGtlVerMinor);
+        ar << (WORD)NumVersion(fileGtlVerMajor(), fileGtlVerMinor());
         pTMgr.CopyTileImagesToArchive(ar, tidtbl);
         ar.Close();
         file.Close();
@@ -1184,7 +1184,7 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
         }
         WORD wVersion;
         ar >> wVersion;
-        if (wVersion > (WORD)NumVersion(fileGtlVerMajor, fileGtlVerMinor))
+        if (wVersion > (WORD)NumVersion(fileGtlVerMajor(), fileGtlVerMinor()))
         {
             wxMessageBox(CB::string::LoadString(IDP_ERR_GTLBVERSION),
                         CB::GetAppName(),

@@ -249,20 +249,20 @@ inline int GetSaveFileVersion()
 }
 
 // File versions
-const int fileGbxVerMajor = VersionMajor(GetSaveFileVersion());      // Current GBOX file version supported
-const int fileGbxVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGbxVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GBOX file version supported
+inline int fileGbxVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGtlVerMajor = VersionMajor(GetSaveFileVersion());      // Current GTLB file version supported
-const int fileGtlVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGtlVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GTLB file version supported
+inline int fileGtlVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGsnVerMajor = VersionMajor(GetSaveFileVersion());      // Current GSCN file version supported
-const int fileGsnVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGsnVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GSCN file version supported
+inline int fileGsnVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGamVerMajor = VersionMajor(GetSaveFileVersion());      // Current GAME file version supported
-const int fileGamVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGamVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GAME file version supported
+inline int fileGamVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGmvVerMajor = VersionMajor(GetSaveFileVersion());      // Current GMOV file version supported
-const int fileGmvVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGmvVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GMOV file version supported
+inline int fileGmvVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
 #define FILEGBXSIGNATURE    "GBOX"  // File signature for game boxes
 #define FILEGTLSIGNATURE    "GTLB"  // File signature for tile library files
@@ -302,7 +302,7 @@ namespace CB
     inline int GetVersion(const CB::Archive& ar)
     {
         return ar.IsStoring() ?
-                    NumVersion(fileGbxVerMajor, fileGbxVerMinor)
+                    NumVersion(fileGbxVerMajor(), fileGbxVerMinor())
                 :
                     GetLoadingVersion();
     }
@@ -606,9 +606,9 @@ namespace CB { namespace Impl
         static_assert(std::is_same_v<T, XxxxIDExt<T::PREFIX, typename T::UNDERLYING_TYPE>>, "requires XxxxIDExt");
         /* if .gbx/.gsn/.gam/.gmv versions become unequal,
             the version logic here will need to rebuilt */
-        ASSERT(NumVersion(fileGsnVerMajor, fileGsnVerMinor) == NumVersion(fileGbxVerMajor, fileGbxVerMinor));
-        ASSERT(NumVersion(fileGamVerMajor, fileGamVerMinor) == NumVersion(fileGbxVerMajor, fileGbxVerMinor));
-        ASSERT(NumVersion(fileGmvVerMajor, fileGmvVerMinor) == NumVersion(fileGbxVerMajor, fileGbxVerMinor));
+        wxASSERT(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) == NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
+        wxASSERT(NumVersion(fileGamVerMajor(), fileGamVerMinor()) == NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
+        wxASSERT(NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) == NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
         if (!CB::GetFeatures(ar).Check(ftrId32Bit))
         {
             return sizeof(XxxxID16<T::PREFIX>::UNDERLYING_TYPE);

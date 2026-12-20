@@ -330,6 +330,9 @@ CWinApp& CbGetApp()
 {
     return CGmApp::Get();
 }
+namespace {
+    const CWinApp& ensureAppCreatedDuringGlobalInit = CbGetApp();
+}
 
 bool wxCGmApp::OnInit()
 {
@@ -751,7 +754,7 @@ bool CAboutDlg::TransferDataToWindow()
     CB::string str = CB::string::Format(IDP_PROGVER, progVerMajor, progVerMinor);
     m_staticProgVer->SetLabel(str);
 
-    str = CB::string::Format(IDP_FILEVER, fileGbxVerMajor, fileGbxVerMinor);
+    str = CB::string::Format(IDP_FILEVER, fileGbxVerMajor(), fileGbxVerMinor());
     m_staticFileVer->SetLabel(str);
 #ifdef _DEBUG
     m_staticGenDate->SetLabel(szGenDate);

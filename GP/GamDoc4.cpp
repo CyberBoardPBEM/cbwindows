@@ -292,7 +292,7 @@ BOOL CGamDoc::LoadVintageHistoryMoveLists(CB::Archive& ar)
         if (!LoadVintageHistoryRecord(ar, pHist))
             return FALSE;
     }
-    SetLoadingVersion(NumVersion(fileGamVerMajor, fileGamVerMinor));
+    SetLoadingVersion(NumVersion(fileGamVerMajor(), fileGamVerMinor()));
     return TRUE;
 }
 
@@ -359,7 +359,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
     }
     CATCH_ALL(e)
     {
-        SetLoadingVersion(NumVersion(fileGamVerMajor, fileGamVerMinor));
+        SetLoadingVersion(NumVersion(fileGamVerMajor(), fileGamVerMinor()));
         return FALSE;
     }
     END_CATCH_ALL

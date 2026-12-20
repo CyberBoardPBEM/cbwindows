@@ -1833,7 +1833,7 @@ void CMoveList::PushAndSetState(CGamDoc& pDoc, size_t nIndex)
 void CMoveList::PopAndRestoreState(CGamDoc& pDoc)
 {
     ASSERT(m_pStateSave != NULL); // Better be one!
-    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
+    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()));
     m_pStateSave->RestoreState(pDoc);
     m_pStateSave = NULL;
     pDoc.SetQuietPlayback(m_bQuietPlaybackSave);
@@ -2276,7 +2276,7 @@ void CMoveList::CancelRecordingCompoundMove(CGamDoc& pDoc)
     pDoc.FlushAllIndicators();
 
     ASSERT(m_pCompoundBaseBookMark != NULL);
-    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
+    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()));
     if (!m_pCompoundBaseBookMark->RestoreState(pDoc))
     {
         // Memory error message should be here

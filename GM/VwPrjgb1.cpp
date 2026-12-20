@@ -147,7 +147,7 @@ void CGbxProjView::DoBoardClone()
 
     TRY
     {
-        CGamDoc::SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(fileGbxVerMajor, fileGbxVerMinor));
+        CGamDoc::SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
         wxMemoryOutputStream oFile;
         CB::Archive arSave(pDoc, oFile);
         SetFileFeaturesGuard setFileFeaturesGuard(arSave, GetCBFeatures());
