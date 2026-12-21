@@ -23,7 +23,6 @@
 //
 
 #include    "stdafx.h"
-#include    "afxpriv.h"         // for WM_IDLEUPDATECMDUI
 #include    <limits.h>
 #include    "LibMfc.h"
 

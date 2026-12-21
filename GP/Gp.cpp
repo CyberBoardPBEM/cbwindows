@@ -25,7 +25,6 @@
 #include    "stdafx.h"
 #include    "io.h"          // for _access()
 #include    "Gp.h"
-#include    "afxpriv.h"
 
 #include    "ResTbl.h"
 #include    "GdiTools.h"

@@ -25,10 +25,6 @@
 #ifndef _MAPFACE_H
 #define _MAPFACE_H
 
-#ifndef     __AFXTEMPL_H__
-#include    <afxtempl.h>
-#endif
-
 #ifndef     _PIECES_H
 #include    "Pieces.h"
 #endif

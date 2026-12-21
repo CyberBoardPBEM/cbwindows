@@ -25,10 +25,6 @@
 #ifndef _MAPSTRNG_H
 #define _MAPSTRNG_H
 
-#ifndef     __AFXTEMPL_H__
-#include    <afxtempl.h>
-#endif
-
 #include    "Pieces.h"
 #include    "Marks.h"
 #include    "Versions.h"

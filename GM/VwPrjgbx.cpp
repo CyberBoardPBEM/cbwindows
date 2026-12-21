@@ -23,7 +23,6 @@
 //
 
 #include    "stdafx.h"
-#include    <afxadv.h>
 #include    "Gm.h"
 #include    "GmDoc.h"
 #include    "ResTbl.h"
