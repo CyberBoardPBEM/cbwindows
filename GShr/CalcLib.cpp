@@ -196,18 +196,6 @@ void ScaleRect(wxRect& rct, const wxSize& numSize, const wxSize& denSize)
 }
 
 // ----------------------------------------------- //
-
-int NumInWordArray(CWordArray& array, int val)
-{
-    for (int i = 0; i < array.GetSize(); i++)
-    {
-        if (array[i] == (WORD)val)
-            return i;
-    }
-    return -1;
-}
-
-// ----------------------------------------------- //
 // Return a random number from 0 ... 65535.
 WORD GetTimeBasedRandomNumber(BOOL bZeroAllowed)
 {
