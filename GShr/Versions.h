@@ -227,23 +227,19 @@ inline const Feature ftrCRollState("CRollState");
 inline int GetSaveFileVersion()
 {
     static const int retval = [] {
-        struct FileFlagParser : public CCommandLineInfo
+        int version = NumVersion(5, 0);
+        for (size_t i = size_t(0) ; i < value_preserving_cast<size_t>(wxTheApp->argc) ; ++i)
         {
-            int version = NumVersion(5, 0);
-            virtual void ParseParam(const CB::string::value_type* pszParam, BOOL bFlag, BOOL bLast) override
+            // allow either Unix - or Windows / prefix
+            static const std::regex re(R"([-/]filever:([[:digit:]]+)\.([[:digit:]]+))");
+            std::string param = CB::string(wxTheApp->argv[i]).a_str();
+            std::smatch m;
+            if (std::regex_match(param, m, re))
             {
-                static const std::regex re(R"(filever:([[:digit:]]+)\.([[:digit:]]+))");
-                std::string param = CB::string(pszParam).a_str();
-                std::smatch m;
-                if (bFlag && std::regex_match(param, m, re))
-                {
-                    version = NumVersion(stoi(m[1]), stoi(m[2]));
-                }
+                version = NumVersion(stoi(m[1]), stoi(m[2]));
             }
-        };
-        FileFlagParser ffp;
-        CbGetApp().ParseCommandLine(ffp);
-        return ffp.version;
+        }
+        return version;
     }();
     return retval;
 }
@@ -456,24 +452,20 @@ public:
 inline const Features& GetCBForcedFeatures()
 {
     static const Features features = [] {
-        struct FileFlagParser : public CCommandLineInfo
+        Features features;
+        for (size_t i = size_t(0); i < value_preserving_cast<size_t>(wxTheApp->argc); ++i)
         {
-            Features features;
-            virtual void ParseParam(const CB::string::value_type* pszParam, BOOL bFlag, BOOL bLast) override
+            // allow either Unix - or Windows / prefix
+            static const std::regex re(R"([-/]filever:force-(.+))", std::regex_constants::icase);
+            std::string param = CB::string(wxTheApp->argv[i]).a_str();
+            std::smatch m;
+            if (std::regex_match(param, m, re))
             {
-                static const std::regex re(R"(filever:force-(.+))", std::regex_constants::icase);
-                std::string param = CB::string(pszParam).a_str();
-                std::smatch m;
-                if (bFlag && std::regex_match(param, m, re))
-                {
-                    features.Add(Feature(m[1]));
-                }
+                features.Add(Feature(m[1]));
             }
-        };
-        FileFlagParser ffp;
-        CbGetApp().ParseCommandLine(ffp);
-        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), ffp.features);
-        return ffp.features;
+        }
+        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), features);
+        return features;
     }();
     return features;
 }
@@ -496,43 +488,39 @@ inline const Features& GetCBFile4Features()
 inline const Features& GetCBFeatures()
 {
     static const Features features = [] {
-        struct FileFlagParser : public CCommandLineInfo
+        Features features;
+        if (GetSaveFileVersion() >= NumVersion(4, 0))
         {
-            Features features;
-            virtual void ParseParam(const CB::string::value_type* pszParam, BOOL bFlag, BOOL bLast) override
+            features = GetCBFile4Features();
+            if (GetSaveFileVersion() >= NumVersion(5, 0))
             {
-                static const std::regex re(R"(filever:no-(.+))", std::regex_constants::icase);
-                std::string param = CB::string(pszParam).a_str();
+                features.Add(ftrImgBMPZlib);
+                features.Add(ftrAuiLayout);
+            }
+            for (size_t i = size_t(0); i < value_preserving_cast<size_t>(wxTheApp->argc); ++i)
+            {
+                // allow either Unix - or Windows / prefix
+                static const std::regex re(R"([-/]filever:no-(.+))", std::regex_constants::icase);
+                std::string param = CB::string(wxTheApp->argv[i]).a_str();
                 std::smatch m;
-                if (bFlag && std::regex_match(param, m, re))
+                if (std::regex_match(param, m, re))
                 {
                     Feature f(m[1]);
                     features.Remove(f);
                 }
             }
-        };
-        FileFlagParser ffp;
-        if (GetSaveFileVersion() >= NumVersion(4, 0))
-        {
-            ffp.features = GetCBFile4Features();
-            if (GetSaveFileVersion() >= NumVersion(5, 0))
-            {
-                ffp.features.Add(ftrImgBMPZlib);
-                ffp.features.Add(ftrAuiLayout);
-            }
-            CbGetApp().ParseCommandLine(ffp);
         }
         const Features& forced = GetCBForcedFeatures();
         for (const Feature& f : forced)
         {
-            if (!ffp.features.Check(f))
+            if (!features.Check(f))
             {
-                ASSERT(!"conflicting feature settings");
+                wxASSERT(!"conflicting feature settings");
                 AfxThrowInvalidArgException();
             }
         }
-        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), ffp.features);
-        return ffp.features;
+        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), features);
+        return features;
     }();
     return features;
 }

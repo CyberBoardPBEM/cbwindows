@@ -464,6 +464,7 @@ namespace CB
 #define CBitmap ***poison***
 #define CBrush ***poison***
 #define CComboBox ***poison***
+#define CCommandLineInfo ***poison***
 #define CDataExchange ***poison***
 #define CDC ***poison***
 #define CDocTemplate ***poison***
