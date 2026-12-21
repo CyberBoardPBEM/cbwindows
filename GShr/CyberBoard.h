@@ -461,6 +461,7 @@ namespace CB
 
 // ensure MFC classes are no longer used
 #define CArchive ***poison***
+#define CArray ***poison***
 #define CBitmap ***poison***
 #define CBrush ***poison***
 #define CComboBox ***poison***
@@ -469,6 +470,7 @@ namespace CB
 #define CDC ***poison***
 #define CDocTemplate ***poison***
 #define CDocument ***poison***
+#define CDWordArray ***poison***
 #define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
@@ -482,6 +484,7 @@ namespace CB
 #define CTime ***poison***
 #define CView ***poison***
 #define CWnd ***poison***
+#define CWordArray ***poison***
 #define HCURSOR ***poison***
 #define HFONT ***poison***
 #define LOGFONT ***poison***
@@ -1743,6 +1746,22 @@ namespace CB
     }
 }
 
+namespace CB
+{
+    using WordArray = std::vector<uint16_t>;
+    using DWordArray = std::vector<uint32_t>;
+}
+
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> = true>
+CB::Archive& operator<<(CB::Archive& ar, const T& v);
+
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> = true>
+CB::Archive& operator>>(CB::Archive& ar, T& v);
+
 /////////////////////////////////////////////////////////////////////////////
 
 template<wchar_t PREFIX_, typename UNDERLYING_TYPE_, std::enable_if_t<std::is_integral_v<UNDERLYING_TYPE_> && std::is_unsigned_v<UNDERLYING_TYPE_>, bool> = true>
@@ -1810,11 +1829,11 @@ using XxxxID = XxxxID32<PREFIX>;
 
 // KLUDGE:  use OwnerPtr since CWordArray doesn't have move operators
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-const OwnerPtr<CWordArray> ToCWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
+const OwnerPtr<CB::WordArray> ToCWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
-    OwnerPtr<CWordArray> retval = MakeOwner<CWordArray>();
-    retval->SetSize(value_preserving_cast<INT_PTR>(v.size()));
-    for (INT_PTR i = 0 ; i < retval->GetSize() ; ++i)
+    OwnerPtr<CB::WordArray> retval = MakeOwner<CB::WordArray>();
+    retval->resize(v.size());
+    for (size_t i = size_t(0) ; i < retval->size() ; ++i)
     {
         XxxxIDExt<PREFIX, UNDERLYING_TYPE> id = v[value_preserving_cast<size_t>(i)];
         /* the invalid values are 0xffffffff,
@@ -1832,12 +1851,12 @@ const OwnerPtr<CWordArray> ToCWordArray(const std::vector<XxxxIDExt<PREFIX, UNDE
 }
 
 template<typename T>
-std::vector<T> ToVector(const CWordArray& a)
+std::vector<T> ToVector(const CB::WordArray& a)
 {
     static_assert(std::is_same_v<T, XxxxIDExt<T::PREFIX, typename T::UNDERLYING_TYPE>>, "requires XxxxIDExt<>");
     std::vector<T> retval;
-    retval.reserve(value_preserving_cast<size_t>(a.GetSize()));
-    for (INT_PTR i = 0 ; i < a.GetSize() ; ++i)
+    retval.reserve(a.size());
+    for (size_t i = size_t(0) ; i < a.size() ; ++i)
     {
         uint16_t id = a[i];
         // see ToCWordArray()
@@ -1855,11 +1874,11 @@ std::vector<T> ToVector(const CWordArray& a)
 
 // KLUDGE:  use OwnerPtr since CWordArray doesn't have move operators
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-const OwnerPtr<CDWordArray> ToCDWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
+const OwnerPtr<CB::DWordArray> ToCDWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
-    OwnerPtr<CDWordArray> retval = MakeOwner<CDWordArray>();
-    retval->SetSize(value_preserving_cast<INT_PTR>(v.size()));
-    for (INT_PTR i = 0 ; i < retval->GetSize() ; ++i)
+    OwnerPtr<CB::DWordArray> retval = MakeOwner<CB::DWordArray>();
+    retval->resize(v.size());
+    for (size_t i = size_t(0) ; i < retval->size() ; ++i)
     {
         (*retval)[i] = value_preserving_cast<uint32_t>(static_cast<UNDERLYING_TYPE>(v[value_preserving_cast<size_t>(i)]));
     }
@@ -1867,12 +1886,12 @@ const OwnerPtr<CDWordArray> ToCDWordArray(const std::vector<XxxxIDExt<PREFIX, UN
 }
 
 template<typename T>
-std::vector<T> ToVector(const CDWordArray& a)
+std::vector<T> ToVector(const CB::DWordArray& a)
 {
     static_assert(std::is_same_v<T, XxxxIDExt<T::PREFIX, typename T::UNDERLYING_TYPE>>, "requires XxxxIDExt<>");
     std::vector<T> retval;
-    retval.reserve(value_preserving_cast<size_t>(a.GetSize()));
-    for (INT_PTR i = 0; i < a.GetSize(); ++i)
+    retval.reserve(a.size());
+    for (size_t i = size_t(0) ; i < a.size() ; ++i)
     {
         retval.push_back(static_cast<T>(a[i]));
     }

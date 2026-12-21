@@ -78,7 +78,6 @@ inline void ScalePoint(wxPoint& pnt, const wxDC& dc)
     ScalePoint(pnt, sizeView, sizeWorld);
 }
 void ScaleRect(wxRect& rct, const wxSize& numSize, const wxSize& denSize);
-int NumInWordArray(CWordArray& array, int val);
 WORD GetTimeBasedRandomNumber(BOOL bZeroAllowed = TRUE);
 WORD GetStringBasedRandomNumber(const CB::string& str);
 DWORD GetStringHash(const CB::string& str);

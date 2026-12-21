@@ -685,16 +685,6 @@ CB::Archive& operator<<(CB::Archive& ar, const std::vector<XxxxIDExt<PREFIX, UND
     }
 }
 
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> = true>
-CB::Archive& operator<<(CB::Archive& ar, const T& v);
-
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> = true>
-CB::Archive& operator>>(CB::Archive& ar, T& v);
-
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
 CB::Archive& operator>>(CB::Archive& ar, std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
@@ -707,14 +697,14 @@ CB::Archive& operator>>(CB::Archive& ar, std::vector<XxxxIDExt<PREFIX, UNDERLYIN
     {
         case 2: {
             // CB3.1 file format uses MFC CWordArray
-            CWordArray temp;
+            CB::WordArray temp;
             ar >> temp;
             v = ToVector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>(temp);
             return ar;
         }
         case 4: {
             // CB3.1 file format uses MFC CWordArray
-            CDWordArray temp;
+            CB::DWordArray temp;
             ar >> temp;
             v = ToVector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>(temp);
             return ar;
@@ -933,26 +923,26 @@ inline CB::Archive& operator>>(CB::Archive& ar, wxDateTime& dt)
     return ar;
 }
 
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> /*= true*/>
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> /*= true*/>
 inline CB::Archive& operator<<(CB::Archive& ar, const T& v)
 {
-    CB::WriteCount(ar, value_preserving_cast<size_t>(v.GetSize()));
-    intptr_t expected = v.GetSize()*int(sizeof(v[0]));
-    ar.Write(v.GetData(), value_preserving_cast<unsigned>(expected));
+    CB::WriteCount(ar, v.size());
+    size_t expected = v.size()*sizeof(v[size_t(0)]);
+    ar.Write(v.data(), expected);
     return ar;
 }
 
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> /*= true*/>
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> /*= true*/>
 inline CB::Archive& operator>>(CB::Archive& ar, T& v)
 {
     size_t size = CB::ReadCount(ar);
-    v.SetSize(value_preserving_cast<intptr_t>(size));
-    size_t expected = size*sizeof(v[0]);
-    size_t actual = ar.Read(v.GetData(), expected);
+    v.resize(size);
+    size_t expected = size*sizeof(v[size_t(0)]);
+    size_t actual = ar.Read(v.data(), expected);
     if (actual != expected)
     {
         AfxThrowArchiveException(CArchiveException::endOfFile, ar.GetFilePath());
