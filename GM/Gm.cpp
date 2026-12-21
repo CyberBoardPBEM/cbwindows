@@ -336,7 +336,7 @@ namespace {
 
 bool wxCGmApp::OnInit()
 {
-    // handling cmd line w/ MFC, so skip wxCmdLineParser
+    // skip wxCmdLineParser since it doesn't fit our code well
 
     wxXmlResource::Get()->InitAllHandlers();
     wxCHECK(wxXmlResource::Get()->LoadFile(wxStandardPaths::Get().GetDataDir() + "/CBDesign.xrc"), false);
@@ -363,6 +363,17 @@ bool wxCGmApp::OnInit()
     CMainFrame& pMainFrame = *new CMainFrame;
     wxTheApp->SetTopWindow(&pMainFrame);
     pMainFrame.Show();
+
+    // open files on command line, but not the executable
+    for (size_t i = size_t(1) ; i < value_preserving_cast<size_t>(wxTheApp->argc) ; ++i)
+    {
+        std::string param = CB::string(wxTheApp->argv[i]).a_str();
+        if (std::filesystem::exists(param))
+        {
+            wxDocManager& docMgr = CheckedDeref(wxDocManager::GetDocumentManager());
+            docMgr.CreateDocument(wxTheApp->argv[i], wxDOC_SILENT);
+        }
+    }
 
     return true;
 }
@@ -509,6 +520,7 @@ BOOL CGmApp::InitInstance()
     // Remove print and printto shell commands since we don't support them
     DeletePrintKeys(szGameBox);
 
+#if 0
     // Parse command line for standard shell commands, DDE, file open
     CCommandLineInfo cmdInfo;
     ParseCommandLine(cmdInfo);
@@ -527,6 +539,7 @@ BOOL CGmApp::InitInstance()
     // Dispatch commands specified on the command line
     if (!ProcessShellCommand(cmdInfo))
         return FALSE;
+#endif
 
     if (GetCurrentVideoResolution() < 16)
     {
