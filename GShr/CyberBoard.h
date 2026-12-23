@@ -1399,6 +1399,7 @@ namespace CB
     inline string operator+(string lhs, wchar_t rhs) = delete;
     inline CB::Archive& operator<<(CB::Archive& ar, const string& s) { s.Serialize(ar); return ar; }
     inline CB::Archive& operator>>(CB::Archive& ar, string& s) { s.Serialize(ar); return ar; }
+    inline std::ostream& operator<<(std::ostream& ar, const string& s) { return ar << s.a_str(); }
 
     using regex = std::basic_regex<string::value_type>;
     using cmatch = std::match_results<const string::value_type*>;
