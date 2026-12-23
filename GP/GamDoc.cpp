@@ -214,7 +214,6 @@ CGamDoc::CGamDoc()
     m_nCurMove = Invalid_v<size_t>;
     m_nFirstMove = Invalid_v<size_t>;
     m_nCurHist = Invalid_v<size_t>;
-    m_posCurMove = NULL;
     m_pPlayHist = NULL;
     m_pHistTbl = NULL;
     m_pPBMgr = NULL;
@@ -435,7 +434,6 @@ bool CGamDoc::DeleteContents()
 
     m_pMoves = NULL;
     m_eState = stateNotRecording;
-    m_posCurMove = NULL;
     m_nCurMove = Invalid_v<size_t>;
     m_nFirstMove = Invalid_v<size_t>;
     m_nCurHist = Invalid_v<size_t>;
