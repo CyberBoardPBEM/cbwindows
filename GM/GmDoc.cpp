@@ -286,19 +286,20 @@ bool CGamDoc::OnSaveDocument(const wxString& pszPathName)
         CB::string szTmp = SetFileExt(pszPathName, "gb_");
         if (_access(szTmp, 0) != -1)        // Remove previous backup
         {
-            TRY
+            try
             {
-                CFile::Remove(szTmp);
+                std::filesystem::remove(szTmp);
             }
-            CATCH_ALL(e)
+            catch (std::exception& /*e*/)
             {
                 CB::string strErr = CB::string::Format(IDS_ERR_SAVE_DELETE_FAIL, szTmp);
-                AfxMessageBox(strErr);
+                wxMessageBox(strErr,
+                            CB::GetAppName(),
+                            wxOK | wxICON_EXCLAMATION);
                 return FALSE;
             }
-            END_CATCH_ALL
         }
-        CFile::Rename(pszPathName, szTmp);
+        std::filesystem::rename(CB::string(pszPathName), szTmp);
     }
     return wxDocument::OnSaveDocument(pszPathName);
 }
