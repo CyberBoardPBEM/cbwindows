@@ -26,7 +26,6 @@ set(SRCS
 	DlgYnew.cpp
 	DlgYprop.cpp
 	Editnocv.cpp
-	FileLib.cpp
 	FrmDock.cpp
 	FrmMain.cpp
 	FrmPbrd.cpp
