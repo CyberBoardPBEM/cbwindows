@@ -646,10 +646,6 @@ public:
 
     uint32_t    m_nSeedCarryOver;   // Current rand() seed
 
-    // File object for the currently open Game document.
-    // (This object isn't used for scenarios.)
-    CFile       m_file;
-
     BOOL        m_bScenario;    // TRUE if this doc is a scenario
 
     // These are used to match a Game or Scenario to a GameBox

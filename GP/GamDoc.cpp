@@ -284,16 +284,6 @@ bool CGamDoc::OnNewDocument()
 
 bool CGamDoc::OnCloseDocument()
 {
-    if (!IsScenario())
-    {
-        TRY
-        {
-            // Make sure game file gets closed prior to shut down.
-            if (m_file.m_hFile != CFile::hFileNull)
-                m_file.Close();
-        }
-        END_TRY
-    }
     if (!wxDocument::OnCloseDocument())
     {
         return false;
@@ -411,9 +401,6 @@ bool CGamDoc::DeleteContents()
     m_wReserved2 = 0;
     m_wReserved3 = 0;
     m_wReserved4 = 0;
-
-    if (m_file.m_hFile != CFile::hFileNull)
-        m_file.Close();
 
     m_pTileFacingMap = NULL;
 
