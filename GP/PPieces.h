@@ -163,7 +163,7 @@ public:
     void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
-    void DumpToTextFile(CFile& file) const;
+    void DumpToTextFile(std::ostream& file) const;
 #endif
 
 // Implementation
