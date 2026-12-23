@@ -474,6 +474,7 @@ namespace CB
 #define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
+#define CMap ***poison***
 #define CMemFile ***poison***
 #define CMenu ***poison***
 #define CObject ***poison***

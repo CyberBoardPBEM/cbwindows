@@ -1,6 +1,6 @@
 // MapFace.h
 //
-// Copyright (c) 1994-2020 By Dale L. Larson, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -89,9 +89,9 @@ public:
         return value_preserving_cast<uint16_t>(angle);
     }
 
-    unsigned int Hash() const
+    size_t Hash() const
     {
-        return HashKey(reinterpret_cast<const uint64_t&>(*this));
+        return std::hash<uint64_t>()(reinterpret_cast<const uint64_t&>(*this));
     }
 
 private:
@@ -108,16 +108,19 @@ private:
 static_assert(sizeof(ElementState) == sizeof(uint64_t) &&
                 alignof(ElementState) == alignof(uint64_t), "ElementState does not match uint64_t");
 template<>
-inline unsigned int HashKey(ElementState key)
+struct std::hash<ElementState>
 {
-    return key.Hash();
-}
+    size_t operator()(const ElementState& key) const
+    {
+        return key.Hash();
+    }
+};
 
 //////////////////////////////////////////////////////////////////////
 // This class is used to map rotated tiles related to playing pieces
 // and markers to tile IDs.
 
-class CTileFacingMap : public CMap< ElementState, ElementState, TileID, TileID >
+class CTileFacingMap : public std::unordered_map< ElementState, TileID >
 {
     CTileManager*   m_pTMgr;
     size_t          m_nTileSet;         // Our private tile set

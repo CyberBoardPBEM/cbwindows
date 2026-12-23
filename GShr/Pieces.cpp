@@ -213,7 +213,7 @@ void CPieceManager::DeletePiece(PieceID pid, CGameElementStringMap* pMapStrings 
     {
         for (size_t i = size_t(0) ; i < sides ; ++i)
         {
-            pMapStrings->RemoveKey(MakePieceElement(pid, value_preserving_cast<unsigned>(i)));
+            pMapStrings->erase(MakePieceElement(pid, value_preserving_cast<unsigned>(i)));
         }
     }
 }

@@ -441,14 +441,17 @@ wxBrdEditView* CGamDoc::FindBoardEditorView(const CBoard& pBoard) const
 CB::string CGamDoc::GetGameElementString(GameElement gelem) const
 {
     CB::string str;
-    m_mapStrings.Lookup(gelem, str);
+    auto it = m_mapStrings.find(gelem);
+    if (it != m_mapStrings.end())
+    {
+        str = it->second;
+    }
     return str;
 }
 
 BOOL CGamDoc::HasGameElementString(GameElement gelem) const
 {
-    CB::string str;
-    return m_mapStrings.Lookup(gelem, str);
+    return m_mapStrings.contains(gelem);
 }
 
 ///////////////////////////////////////////////////////////////////////

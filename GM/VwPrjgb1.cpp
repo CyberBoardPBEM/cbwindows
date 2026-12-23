@@ -564,9 +564,9 @@ void CGbxProjView::DoPieceEdit()
                 {
                     GameElement elem = MakePieceElement(pid, value_preserving_cast<unsigned>(j));
                     if (!dlg.m_strs[j].empty())
-                        pDoc.GetGameStringMap().SetAt(elem, dlg.m_strs[j]);
+                        pDoc.GetGameStringMap()[elem] = dlg.m_strs[j];
                     else
-                        pDoc.GetGameStringMap().RemoveKey(elem);
+                        pDoc.GetGameStringMap().erase(elem);
                 }
             }
         }
@@ -736,9 +736,9 @@ void CGbxProjView::DoMarkEdit()
             {
                 GameElement elem = MakeMarkerElement(mid);
                 if (!dlg.m_strText.empty())
-                    pDoc.GetGameStringMap().SetAt(elem, CB::string(dlg.m_strText));
+                    pDoc.GetGameStringMap()[elem] = CB::string(dlg.m_strText);
                 else
-                    pDoc.GetGameStringMap().RemoveKey(elem);
+                    pDoc.GetGameStringMap().erase(elem);
             }
         }
     }

@@ -114,17 +114,26 @@ CB::string CGamDoc::GetPieceOwnerName(PieceID pid) const
 CB::string CGamDoc::GetGameElementString(GameElement gelem) const
 {
     CB::string str;
-    if (!m_mapStrings.Lookup(gelem, str))
-        m_pGbx->GetGameBoxStringMap().Lookup(gelem, str);
+    auto it = m_mapStrings.find(gelem);
+    if (it != m_mapStrings.end())
+    {
+        str = it->second;
+    }
+    else
+    {
+        it = m_pGbx->GetGameBoxStringMap().find(gelem);
+        if (it != m_pGbx->GetGameBoxStringMap().end())
+        {
+            str = it->second;
+        }
+    }
     return str;
 }
 
 BOOL CGamDoc::HasGameElementString(GameElement gelem) const
 {
-    CB::string str;
-    if (!m_mapStrings.Lookup(gelem, str))
-        return m_pGbx->GetGameBoxStringMap().Lookup(gelem, str);
-    return TRUE;
+    return m_mapStrings.contains(gelem) ||
+            m_pGbx->GetGameBoxStringMap().contains(gelem);
 }
 
 void CGamDoc::SetGameElementString(GameElement gelem, const CB::string* pszString)
@@ -132,12 +141,12 @@ void CGamDoc::SetGameElementString(GameElement gelem, const CB::string* pszStrin
     if (pszString != NULL && !pszString->empty())
     {
         // Add the new string value
-        m_mapStrings.SetAt(gelem, *pszString);
+        m_mapStrings[gelem] = *pszString;
     }
     else
     {
         // Remove the string
-        m_mapStrings.RemoveKey(gelem);
+        m_mapStrings.erase(gelem);
     }
 }
 
