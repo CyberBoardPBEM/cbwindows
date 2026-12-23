@@ -323,7 +323,6 @@ echo off
     <ClCompile Include="DlgYprop.cpp" />
     <ClCompile Include="..\GShr\DrawObj.cpp" />
     <ClCompile Include="Editnocv.cpp" />
-    <ClCompile Include="FileLib.cpp" />
     <ClCompile Include="..\GShr\Font.cpp" />
     <ClCompile Include="..\GShr\FontName.cpp" />
     <ClCompile Include="FrmDock.cpp" />
@@ -432,7 +431,6 @@ echo off
     <ClInclude Include="..\GShr\DragDrop.h" />
     <ClInclude Include="..\GShr\DrawObj.h" />
     <ClInclude Include="Editnocv.h" />
-    <ClInclude Include="FileLib.h" />
     <ClInclude Include="..\GShr\Font.h" />
     <ClInclude Include="..\GShr\FontName.h" />
     <ClInclude Include="..\GShr\FrmCBMini.h" />

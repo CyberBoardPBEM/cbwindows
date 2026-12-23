@@ -31,7 +31,6 @@
 #include    "GameBox.h"
 #include    "GMisc.h"
 #include    "StrLib.h"
-#include    "FileLib.h"
 
 #include    "Board.h"
 #include    "PBoard.h"
