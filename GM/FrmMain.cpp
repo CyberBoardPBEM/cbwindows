@@ -1,6 +1,6 @@
 // FrmMain.cpp : implementation of the CMainFrame class
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -182,9 +182,17 @@ CMainFrame::CMainFrame() :
 
     /* CB3.10 has some commands that aren't on menus,
         so those accelerators need to be added by hand */
-    std::array<wxAcceleratorEntry, 1> entries;
-    CB_VERIFY(entries[0].FromString("Alt+Ctrl+Shift+T"));
-    entries[0].Set(entries[0].GetFlags(), entries[0].GetKeyCode(), XRCID("ID_DUMP_TILEDATA"));
+    const auto pairs = {
+        std::make_pair("Alt+Ctrl+Shift+T", XRCID("ID_DUMP_TILEDATA")),
+    };
+    std::vector<wxAcceleratorEntry> entries;
+    for (const auto& pair : pairs)
+    {
+        wxAcceleratorEntry entry;
+        entry.FromString(pair.first);
+        entry.Set(entry.GetFlags(), entry.GetKeyCode(), pair.second);
+        entries.push_back(entry);
+    }
     wxAcceleratorTable accel(value_preserving_cast<int>(entries.size()), entries.data());
     SetAcceleratorTable(accel);
 
