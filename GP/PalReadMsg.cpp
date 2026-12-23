@@ -102,7 +102,7 @@ BOOL CReadMsgWnd::Create(wxWindow& parent)
 {
     if (!wxPanel::Create(&parent))
     {
-        TRACE("Failed to create Tray palette window.\n");
+        CPP20_TRACE("Failed to create Tray palette window.\n");
         return FALSE;
     }
 

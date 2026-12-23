@@ -121,7 +121,7 @@ BOOL CBoardPieceMove::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CBoardPieceMove::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CBoardPieceMove::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -283,7 +283,7 @@ BOOL CTrayPieceMove::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CTrayPieceMove::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CTrayPieceMove::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -372,7 +372,7 @@ BOOL CPieceSetSide::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CPieceSetSide::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CPieceSetSide::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -576,7 +576,7 @@ BOOL CPieceSetFacing::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CPieceSetFacing::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CPieceSetFacing::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -681,7 +681,7 @@ BOOL CPieceSetOwnership::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CPieceSetOwnership::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CPieceSetOwnership::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);

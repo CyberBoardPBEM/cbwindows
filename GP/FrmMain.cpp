@@ -330,7 +330,7 @@ CMainFrame::CMainFrame() :
 
     if (!m_wndMarkPal->Create(this, wxID_ANY))
     {
-        TRACE0("Failed to create marker palette dock window\n");
+        CPP20_TRACE("Failed to create marker palette dock window\n");
         AfxThrowMemoryException();      // fail to create
     }
     auiManager.AddPane(&*m_wndMarkPal, wxAuiPaneInfo().
@@ -340,7 +340,7 @@ CMainFrame::CMainFrame() :
 
     if (!m_wndMessage->Create(*this))
     {
-        TRACE0("Failed to create message window\n");
+        CPP20_TRACE("Failed to create message window\n");
         AfxThrowMemoryException();      // fail to create
     }
     auiManager.AddPane(&*m_wndMessage, wxAuiPaneInfo().

@@ -405,7 +405,7 @@ BOOL CGamDoc::MsgSendDialogOpen(BOOL bShowDieRoller /* = FALSE */)
     pDlg->m_bShowDieRoller = bShowDieRoller;
     if (!pDlg->Show())
     {
-        TRACE0("Failed to create Send Message Dialog\n");
+        CPP20_TRACE("Failed to create Send Message Dialog\n");
         return FALSE;
     }
     // Note that dialog requests its data from the document.

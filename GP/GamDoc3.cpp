@@ -520,7 +520,7 @@ void CGamDoc::SerializeGame(CB::Archive& ar)
             CTrayManager& pTMgr = GetTrayManager();
             while (pTMgr.FindPieceIDInTraySet(PieceID(0)) != NULL)
             {
-                TRACE0("Removed bogus PieceID 0 from tray\n");
+                CPP20_TRACE("Removed bogus PieceID 0 from tray\n");
                 pTMgr.RemovePieceIDFromTraySets(PieceID(0));
             }
         }
