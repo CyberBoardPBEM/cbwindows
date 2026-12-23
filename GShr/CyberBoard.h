@@ -478,6 +478,8 @@ namespace CB
 #define CMemFile ***poison***
 #define CMenu ***poison***
 #define CObject ***poison***
+#undef COLORREF
+#define COLORREF ***poison***
 #define CPen ***poison***
 #define CPoint ***poison***
 #define CRect ***poison***
@@ -495,9 +497,8 @@ namespace CB
 #define RECT ***poison***
 #define SIZE ***poison***
 #define TEXTMETRIC ***poison***
-
-#undef COLORREF
-#define COLORREF ***poison***
+#undef TRACE
+#define TRACE ***poison***
 
 #undef FF_DONTCARE
 #define FF_DONTCARE ***poison***

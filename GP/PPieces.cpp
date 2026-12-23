@@ -121,7 +121,7 @@ void CPieceTable::PurgeUndefinedPieceIDs()
         {
             if (pPce->IsUsed())
             {
-                TRACE1("ERROR: Piece %zu was defined but had no Tile Images. "
+                CPP20_TRACE("ERROR: Piece {} was defined but had no Tile Images. "
                        "Piece removed from game!\n", i);
                 pYMgr.RemovePieceIDFromTraySets(static_cast<PieceID>(i));
                 OwnerPtr<CDrawObj> pObj = pPBMgr.RemoveObjectID(static_cast<ObjectID>(static_cast<PieceID>(i)));

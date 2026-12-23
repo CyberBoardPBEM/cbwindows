@@ -170,9 +170,10 @@ CB::string::~string()
     public:
         ~Report()
         {
-            /* WARNING:  don't use CPP20_TRACE here (it creates
-                more CB::string instances) */
-            TRACE("strs %zu, wxstrs %zu, stdwides %zu\n", strs, wxstrs, stdwides);
+            std::string s = std::format("{}({}):  strs {}, wxstrs {}, stdwides {}\n",
+                                            __FILE__, __LINE__,
+                                            strs, wxstrs, stdwides);
+            OutputDebugStringA(s.c_str());
         }
     } report;
     ++strs;
@@ -417,7 +418,7 @@ bool CB::Document::DoOpenDocument(const wxString& lpszPathName)
 {
 #ifdef _DEBUG
     if (IsModified())
-        TRACE(traceAppMsg, 0, "Warning: OnOpenDocument replaces an unsaved document.\n");
+        CPP20_TRACE("Warning: OnOpenDocument replaces an unsaved document.\n");
 #endif
 
     ENSURE(lpszPathName);
