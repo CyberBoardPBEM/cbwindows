@@ -202,7 +202,6 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
 
 BOOL CGamDoc::LoadAndActivateHistory(size_t nHistRec)
 {
-    ASSERT(m_file.m_hFile != NULL);
     ASSERT(m_pHistTbl != NULL);
 
     // Dump all select lists and move plot lists.
