@@ -169,6 +169,23 @@ CMainFrame::CMainFrame() :
         }
     }
 
+    /* CB3.10 has some commands that aren't on menus,
+        so those accelerators need to be added by hand */
+    const auto pairs = {
+        std::make_pair("Alt+Ctrl+Shift+M", XRCID("ID_DEBUG_MOVELIST")),
+        std::make_pair("Alt+Ctrl+Shift+P", XRCID("ID_DEBUG_PIECETABLE")),
+    };
+    std::vector<wxAcceleratorEntry> entries;
+    for (const auto& pair : pairs)
+    {
+        wxAcceleratorEntry entry;
+        entry.FromString(pair.first);
+        entry.Set(entry.GetFlags(), entry.GetKeyCode(), pair.second);
+        entries.push_back(entry);
+    }
+    wxAcceleratorTable accel(value_preserving_cast<int>(entries.size()), entries.data());
+    SetAcceleratorTable(accel);
+
     // Build the main window tool bar.
     static const CB::AuiToolBar::ToolArgs standardArgs[] = {
         { wxID_NEW, ID_FILE_NEW },
