@@ -23,6 +23,7 @@
 //
 
 #include    "stdafx.h"
+#include    <fstream>
 #include    <io.h>
 #include    "Gp.h"
 #include    "FrmMain.h"
@@ -1237,11 +1238,14 @@ void CGamDoc::OnDebugPieceTable(wxCommandEvent& /*event*/)
                         wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (dlg.ShowModal() == wxID_OK)
     {
-        CFile file;
-        if (file.Open(dlg.GetPath(), CFile::modeWrite | CFile::modeCreate))
+        // CB3.10 does not report errors
+        try
         {
+            std::ofstream file(CB::string(dlg.GetPath()).a_str(), std::ios_base::trunc);
             m_pPTbl->DumpToTextFile(file);
-            file.Close();
+        }
+        catch (...)
+        {
         }
     }
 }
