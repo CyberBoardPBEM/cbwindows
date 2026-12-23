@@ -136,8 +136,8 @@ void CMarkManager::DeleteMark(MarkID mid, CGameElementStringMap* pMapString /* =
 
     pDef->SetEmpty();
 
-    if (pMapString != NULL && !pMapString->IsEmpty())
-        pMapString->RemoveKey(MakeMarkerElement(mid));
+    if (pMapString != NULL && !pMapString->empty())
+        pMapString->erase(MakeMarkerElement(mid));
 }
 
 BOOL CMarkManager::IsMarkIDValid(MarkID mid) const

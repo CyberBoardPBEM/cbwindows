@@ -123,7 +123,7 @@ void CMarkerCreateDialog::CreateMarker()
     MarkID mid = m_pMMgr->CreateMark(m_nMSet, tid, wMarkFlags);
     CB::string strMarkText = m_editMarkerText->GetValue();
     if (!strMarkText.empty())
-        m_pDoc->GetGameStringMap().SetAt(MakeMarkerElement(mid), strMarkText);
+        m_pDoc->GetGameStringMap()[MakeMarkerElement(mid)] = strMarkText;
     RefreshMarkerList();
 }
 

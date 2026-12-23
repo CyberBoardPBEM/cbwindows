@@ -1,6 +1,6 @@
 // DlgPedt.cpp : implementation file
 //
-// Copyright (c) 1994-2024 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -191,12 +191,20 @@ void CPieceEditDialog::SetupPieceTexts()
     for (size_t i = size_t(0); i < pDef.GetSides(); ++i)
     {
         CB::string strText;
-        m_pDoc->GetGameStringMap().Lookup(MakePieceElement(m_pid, value_preserving_cast<unsigned>(i)), strText);
+        auto it = m_pDoc->GetGameStringMap().find(MakePieceElement(m_pid, value_preserving_cast<unsigned>(i)));
+        if (it != m_pDoc->GetGameStringMap().end())
+        {
+            strText = it->second;
+        }
         m_sideTexts.push_back(std::move(strText));
     }
 
     CB::string strText;
-    m_pDoc->GetGameStringMap().Lookup(MakePieceElement(m_pid, unsigned(0)), strText);
+    auto it = m_pDoc->GetGameStringMap().find(MakePieceElement(m_pid, unsigned(0)));
+    if (it != m_pDoc->GetGameStringMap().end())
+    {
+        strText = it->second;
+    }
     if (!strText.empty())
         m_editTextFront->SetValue(strText);
     m_chkSameAsTop->SetValue(false);
@@ -351,9 +359,9 @@ bool CPieceEditDialog::TransferDataFromWindow()
             strText = m_sideTexts[size_t(0)];
         }
         if (!strText.empty())
-            m_pDoc->GetGameStringMap().SetAt(ge, strText);
+            m_pDoc->GetGameStringMap()[ge] = strText;
         else
-            m_pDoc->GetGameStringMap().RemoveKey(ge);
+            m_pDoc->GetGameStringMap().erase(ge);
     }
 
     pDef.m_flags &= ~PieceDef::flagShowOnlyVisibleSide;      // Initially clear the flags
@@ -404,7 +412,11 @@ bool CPieceEditDialog::TransferDataToWindow()
     m_sideTids.clear();
     m_sideTids.push_back(pPce.GetFrontTID());
     CB::string strText;
-    m_pDoc->GetGameStringMap().Lookup(MakePieceElement(m_pid, unsigned(0)), strText);
+    auto it = m_pDoc->GetGameStringMap().find(MakePieceElement(m_pid, unsigned(0)));
+    if (it != m_pDoc->GetGameStringMap().end())
+    {
+        strText = it->second;
+    }
     m_sideTexts.clear();
     m_sideTexts.push_back(std::move(strText));
     OnSelchangeNumSides();

@@ -1,6 +1,6 @@
 // MapFace.cpp
 //
-// Copyright (c) 1994-2020 By Dale L. Larson, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -41,17 +41,21 @@ void CTileFacingMap::SetTileManager(CTileManager* pTileMgr)
 
 TileID CTileFacingMap::GetFacingTileID(ElementState state) const
 {
-    ASSERT(m_pTMgr != NULL);
-    TileID tid;
-    if (Lookup(state, tid))
-        return tid;
+    wxASSERT(m_pTMgr != NULL);
+    auto it = find(state);
+    if (it != end())
+    {
+        return it->second;
+    }
     else
+    {
         return nullTid;
+    }
 }
 
 TileID CTileFacingMap::CreateFacingTileID(ElementState state, TileID baseTileID)
 {
-    ASSERT(m_pTMgr != NULL);
+    wxASSERT(m_pTMgr != NULL);
 
     uint16_t nAngleDegCW = state.GetFacing();
 
@@ -85,7 +89,7 @@ TileID CTileFacingMap::CreateFacingTileID(ElementState state, TileID baseTileID)
     m_pTMgr->UpdateTile(tidNew, pBMapFull, pBMapHalf, crSmall);
 
     // Finally, add the piece facing mapping...
-    SetAt(state, tidNew);
+    (*this)[state] = tidNew;
 
     return tidNew;
 }

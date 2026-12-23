@@ -1,6 +1,6 @@
 // GamState.cpp
 //
-// Copyright (c) 1994-2025 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -70,7 +70,7 @@ BOOL CGameState::SaveState(CGamDoc& doc)
     Clear();
     TRY
     {
-        m_mapString.Clone(doc.GetGameStringMap());
+        m_mapString = doc.GetGameStringMap();
         OwnerPtr<CPBoardManager> temp1 = doc.GetPBoardManager().Clone(doc);
         OwnerOrNullPtr<CPBoardManager> temp2 = std::move(temp1);
         m_pPBMgr = CB::get_underlying(std::move(temp2)).release();
@@ -88,12 +88,12 @@ BOOL CGameState::SaveState(CGamDoc& doc)
 
 BOOL CGameState::RestoreState(CGamDoc& doc) const
 {
-    ASSERT(m_pPBMgr != NULL);
-    ASSERT(m_pPTbl != NULL);
+    wxASSERT(m_pPBMgr != NULL);
+    wxASSERT(m_pPTbl != NULL);
 
     TRY
     {
-        doc.GetGameStringMap().Clone(m_mapString);
+        doc.GetGameStringMap() = m_mapString;
         doc.GetPBoardManager().Restore(doc, *m_pPBMgr);
         doc.GetTrayManager().Restore(doc, m_pYMgr);
         doc.GetPieceTable().Restore(*m_pPTbl);
@@ -108,7 +108,7 @@ BOOL CGameState::RestoreState(CGamDoc& doc) const
 
 void CGameState::Clear()
 {
-    m_mapString.RemoveAll();
+    m_mapString.clear();
 
     m_pPBMgr = NULL;
     m_pYMgr.Clear();
