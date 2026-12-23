@@ -491,6 +491,7 @@ namespace CB
 #define LOGFONT ***poison***
 #define LPLOGFONT ***poison***
 #define POINT ***poison***
+#define POSITION ***poison***
 #define RECT ***poison***
 #define SIZE ***poison***
 #define TEXTMETRIC ***poison***

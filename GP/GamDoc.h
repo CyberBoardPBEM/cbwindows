@@ -693,7 +693,6 @@ public:
     std::vector<CB::string> m_astrMsgHist; // Current message history
 
     size_t      m_nCurMove;     // Index of current move (Invalid_v<size_t> is at end)
-    POSITION    m_posCurMove;   // Shadow of m_nCurMove. (NOSAVE)
     size_t      m_nFirstMove;   // Index of first move record (usually 0 or 1)
     size_t      m_nCurHist;     // History being viewed if state is "hist"
     BOOL        m_bStepToNextHist; // If TRUE, step to next history record
