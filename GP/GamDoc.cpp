@@ -354,9 +354,9 @@ bool CGamDoc::OnSaveDocument(const wxString& pszPathName)
                 szTmp = SetFileExt(szTmp, "gs_");
             else
                 szTmp = SetFileExt(szTmp, "ga_");
-            if (_access(szTmp, 0) != -1)    // Remove previous backup
-                CFile::Remove(szTmp);
-            CFile::Rename(pszPathName, szTmp);
+            if (std::filesystem::exists(szTmp))    // Remove previous backup
+                std::filesystem::remove(szTmp);
+            std::filesystem::rename(CB::string(pszPathName), szTmp);
         }
     }
 
