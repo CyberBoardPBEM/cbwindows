@@ -309,8 +309,14 @@ void CB::string::Serialize(CB::Archive& ar) const
     CString cs = cp1252.c_str();
     ar << cs;
 #else
-    WriteStringLength(ar, cp1252.size());
-    ar.Write(cp1252.c_str(), value_preserving_cast<UINT>(cp1252.size()));
+    /* Windows API expects \r\n,
+        but wx and std::ostream expect \n.  To maintain CB3.10
+        file compatibility, use \r\n in files, but \n in
+        memory */
+    static const std::regex re("\n", std::regex_constants::optimize);
+    std::string temp = std::regex_replace(cp1252, re, "\r\n");
+    WriteStringLength(ar, temp.size());
+    ar.Write(temp.c_str(), value_preserving_cast<UINT>(temp.size()));
 #endif
 }
 
@@ -334,6 +340,13 @@ void CB::string::Serialize(CB::Archive& ar)
     {
         AfxThrowArchiveException(CArchiveException::genericException);
     }
+    /* Windows API expects \r\n,
+        but wx and std::ostream expect \n.  To maintain CB3.10
+        file compatibility, use \r\n in files, but \n in
+        memory */
+    static const std::regex re("\r\n", std::regex_constants::optimize);
+    std::string temp = std::regex_replace(cp1252, re, "\n");
+    cp1252 = std::move(temp);
 #endif
 }
 
