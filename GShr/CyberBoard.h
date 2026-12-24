@@ -471,6 +471,7 @@ namespace CB
 #define CDocTemplate ***poison***
 #define CDocument ***poison***
 #define CDWordArray ***poison***
+#define CFile ***poison***
 #define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
@@ -1498,7 +1499,10 @@ namespace CB
             load = CArchive::load,
         };
         const int mode;
+#pragma push_macro("CFile")
+#undef CFile
         OwnerPtr<CFile> mfcArchiveFile;
+#pragma pop_macro("CFile")
         CArchive mfcArchive;
         union
         {

@@ -1763,6 +1763,8 @@ namespace CB
         return s;
     }
 
+#pragma push_macro("CFile")
+#undef CFile
 #pragma push_macro("CMemFile")
 #undef CMemFile
     OwnerPtr<CFile> NewFile(const wxStreamBase& s)
@@ -1891,6 +1893,7 @@ namespace CB
             CheckedDeref(IStream()).SeekI(value_preserving_cast<wxFileOffset>(pos), wxMode);
         }
     }
+#pragma pop_macro("CFile")
 
     size_t Archive::Read(void* lpBuf, size_t nMax)
     {
