@@ -85,7 +85,7 @@ public:
                                         BoardSet& usedPrivateBoards) /* override */;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const /* override */ = 0;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const /* override */ = 0;
 #endif
 protected:
     static bool IsPrivateBoard(CGamDoc& pDoc, BoardID bid);
@@ -121,7 +121,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     wxPoint     m_ptCtr;
@@ -147,7 +147,7 @@ public:
     virtual void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     PieceID     m_pid;
@@ -184,7 +184,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     PieceID     m_pid;
@@ -216,7 +216,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     PieceID     m_pid;
@@ -243,7 +243,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     PieceID     m_pid;
@@ -269,7 +269,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     ObjectID    m_dwObjID;
@@ -296,7 +296,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     wxPoint     m_ptCtr;
@@ -325,7 +325,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     ObjectID    m_dwObjID;
@@ -352,7 +352,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     GameElement m_elem;
@@ -379,7 +379,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     GameElement m_elem;
@@ -411,7 +411,7 @@ public:
     virtual void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     OwnerOrNullPtr<CGameState> m_pState;
@@ -440,7 +440,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     BoardID     m_nBrdNum;
@@ -461,7 +461,7 @@ public:
     virtual void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     CB::string m_strMsg;
@@ -487,7 +487,7 @@ public:
                                         BoardSet& usedPrivateBoards) override;
 
 #ifdef _DEBUG
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     BOOL    m_bIsBoardEvent;        // If TRUE, message relates to board
@@ -527,7 +527,7 @@ public:
 
 #ifdef _DEBUG
     virtual void DoMove(CGamDoc& pDoc, int nMoveWithinGroup) const override { ASSERT(FALSE); }
-    virtual void DumpToTextFile(const CGamDoc& pDoc, CFile& file) const override;
+    virtual void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const override;
 #endif
 protected:
     BOOL    m_bGroupBegin;
@@ -622,7 +622,7 @@ public:
     void Load(CB::Archive& ar);
 
 #ifdef _DEBUG
-    void DumpToTextFile(const CGamDoc& pDoc, CFile& file);
+    void DumpToTextFile(const CGamDoc& pDoc, std::ostream& file);
 #endif
 // Implementation
 protected:

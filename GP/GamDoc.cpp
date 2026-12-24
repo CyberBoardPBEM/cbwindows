@@ -1203,11 +1203,14 @@ void CGamDoc::OnDebugMoveList(wxCommandEvent& /*event*/)
                         wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (dlg.ShowModal() == wxID_OK)
     {
-        CFile file;
-        if (file.Open(dlg.GetPath(), CFile::modeWrite | CFile::modeCreate))
+        // CB3.10 does not report errors
+        try
         {
+            std::ofstream file(CB::string(dlg.GetPath()).a_str(), std::ios_base::trunc);
             pMoveList->DumpToTextFile(*this, file);
-            file.Close();
+        }
+        catch (...)
+        {
         }
     }
 }
