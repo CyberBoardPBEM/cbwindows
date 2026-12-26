@@ -239,8 +239,6 @@ protected:
     BOOL PreCreateWindow(CREATESTRUCT& cs) override;
     BOOL PreTranslateMessage(MSG* pMsg) override;
 #endif
-    void OnActivateView(BOOL bActivate, CView* pActivateView,
-                    CView* pDeactiveView);
 
 protected:
     void OnViewFullScaleBrd(wxCommandEvent& event);

@@ -91,11 +91,33 @@ enum CGamDocHint
     HINT_INVALID =          -1,     // uninitialized Args
 };
 
-class CGmBoxHint : public CObject
+/*  KLUDGE:  wxDocument::UpdateAllViews expects a wxObject*, but
+    temporary objects are effectively const.  There are places
+    where it's natural to use a temporary CGmBoxHint, so
+    CGmBoxHint uses this adapter to make itself effectively
+    const while still exposing a non-const wxObject*. */
+class CGmBoxHint;
+class CGmBoxHintRef : public wxObject
 {
-    DECLARE_DYNCREATE(CGmBoxHint);
 public:
-    CGmBoxHint() : hint(HINT_INVALID) {}
+    CGmBoxHintRef(const CGmBoxHint& h) : hint(h) {}
+    operator const CGmBoxHint&() { return hint; }
+private:
+    const CGmBoxHint& hint;
+};
+
+class CGmBoxHint
+{
+public:
+    CGmBoxHint(CGamDocHint h = HINT_INVALID) : hint(h) {}
+    CGmBoxHint(const CGmBoxHint&) = delete;
+    CGmBoxHint& operator=(const CGmBoxHint&) = delete;
+
+    /* KLUDGE:  Allow passing temporary instances.  This should
+        be safe since CGmBoxHintRef::hint is a const reference,
+        so this function actually doesn't provide a way to modify
+        this object. */
+    operator wxObject*() const { return const_cast<CGmBoxHintRef*>(&ref); }
 
     template<CGamDocHint HINT>
     struct Args
@@ -162,8 +184,11 @@ private:
         Args<HINT_MARKSETDELETED> m_markSetDeleted;
         Args<HINT_BOARDPROPCHANGE> m_boardPropChange;
     } args;
+    CGmBoxHintRef ref = *this;
 
 public:
+    CGamDocHint GetHint() const { return hint; }
+
     template<CGamDocHint HINT>
     Args<HINT>& GetArgs()
     {
@@ -177,23 +202,16 @@ public:
         }
         return reinterpret_cast<Args<HINT>&>(args);
     }
-};
 
-class CGmBoxHintWx : public wxObject
-{
-public:
-    CGmBoxHintWx(LPARAM h, CGmBoxHint* hObj = nullptr) :
-        hint(static_cast<CGamDocHint>(h)),
-        hintObj(hObj)
+    template<CGamDocHint HINT>
+    const Args<HINT>& GetArgs() const
     {
+        if (HINT != hint)
+        {
+            CbThrowBadCastException();
+        }
+        return reinterpret_cast<const Args<HINT>&>(args);
     }
-    /* KLUDGE:  Temporary objects are const, but UpdateAllViews()
-                requires a non-const wxObject.  The const_cast
-                isn't fully safe, but I don't expect
-                UpdateAllViews() to modify the hint.  */
-    operator wxObject*() const { return const_cast<CGmBoxHintWx*>(this); }
-    const CGamDocHint hint;
-    CGmBoxHint* const hintObj;
 };
 
 //////////////////////////////////////////////////////////////////////
@@ -201,20 +219,11 @@ public:
 class CDib;
 class CPieceManager;
 class CMarkManager;
-class CGamDocMfc;
 class wxBitEditView;
 class wxBrdEditView;
 
-class CGamDoc : public wxDocument
+class CGamDoc : public CB::Document
 {
-// impersonate CDocument
-public:
-    operator const CGamDocMfc&() const { return *mfcDoc; }
-    operator CGamDocMfc&() { return *mfcDoc; }
-    operator const CGamDocMfc*() const { return &*mfcDoc; }
-    operator CGamDocMfc*() { return &*mfcDoc; }
-    void SetModifiedFlag(BOOL b = TRUE) { Modify(b); }
-
 private:
     friend class CGbxProjView;
 
@@ -298,10 +307,6 @@ public:
     // this is the active document.
     void OnIdle(BOOL bActive);
 
-    // Forced override of this (note not virtual)
-    void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
-        CObject* pHint = NULL);
-
     // wxDocument
     void UpdateAllViews(wxView* sender = nullptr, wxObject* hint = nullptr) override;
     // give bit editor chance to update doc before doc closes
@@ -345,23 +350,12 @@ protected:
 
 public:
     ~CGamDoc() override;
-    void Serialize(CB::Archive& ar);
-#ifdef _DEBUG
-    void AssertValid() const;
-    void Dump(CDumpContext& dc) const;
-#endif
+    void Serialize(CB::Archive& ar) override;
 
 protected:
     bool OnNewDocument() override;
     bool OnOpenDocument(const wxString&  lpszPathName) override;
     bool OnSaveDocument(const wxString& lpszPathName) override;
-
-    // wxDocument
-    // Called by OnSaveDocument and OnOpenDocument to implement standard
-    // Save/Load behaviour. Re-implement in derived class for custom
-    // behaviour.
-    bool DoSaveDocument(const wxString& file) override;
-    bool DoOpenDocument(const wxString& file) override;
 
 protected:
     void OnEditGbxProperties();
@@ -386,59 +380,8 @@ public:
     void OnExportGamebox(wxCommandEvent& event);
 
 private:
-    OwnerPtr<CGamDocMfc> mfcDoc;
     unsigned saveMods = 0;
-
-    friend CGamDocMfc;
 };
-
-class CGamDocMfc : public CDocument
-{
-public:
-    operator const CGamDoc&() const { return *wxDoc; }
-    operator CGamDoc&() { return *wxDoc; }
-    operator const CGamDoc*() const { return &*wxDoc; }
-    operator CGamDoc*() { return &*wxDoc; }
-
-protected:
-    CGamDocMfc(CGamDoc& wd) : wxDoc(&wd) {}
-public:
-    ~CGamDocMfc() override = default;
-
-public:
-    // Forced override of this (note not virtual)
-    void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
-        CObject* pHint = NULL) { wxASSERT(!"Do not use!  (use CGamDoc)"); }
-
-#ifdef _DEBUG
-    virtual void AssertValid() const override
-        { wxDoc->AssertValid(); }
-    virtual void Dump(CDumpContext& dc) const override
-        { wxDoc->Dump(dc); }
-#endif
-
-protected:
-    virtual BOOL OnNewDocument() override
-        { return wxDoc->OnNewDocument(); }
-    virtual BOOL OnOpenDocument(LPCTSTR lpszPathName) override;
-    virtual BOOL OnSaveDocument(LPCTSTR pszPathName) override;
-    virtual void DeleteContents() override
-        { CB_VERIFY(wxDoc->DeleteContents()); }
-
-private:
-    RefPtr<CGamDoc> wxDoc;
-
-    friend CGamDoc;
-};
-
-inline const CGamDoc* CB::ToCGamDoc(const CDocument* p)
-{
-    if (!p)
-    {
-        return nullptr;
-    }
-    return dynamic_cast<const CGamDocMfc&>(*p);
-}
 
 #endif
 

@@ -25,10 +25,6 @@
 #ifndef _MAPSTRNG_H
 #define _MAPSTRNG_H
 
-#ifndef     __AFXTEMPL_H__
-#include    <afxtempl.h>
-#endif
-
 #include    "Pieces.h"
 #include    "Marks.h"
 #include    "Versions.h"
@@ -171,9 +167,9 @@ public:
     void Serialize(CB::Archive& ar) const;
     void Serialize(CB::Archive& ar);
 
-    UINT Hash() const
+    size_t Hash() const
     {
-        return HashKey(u.buf);
+        return std::hash<UNDERLYING_TYPE>()(u.buf);
     }
 
 private:
@@ -314,10 +310,13 @@ inline CB::Archive& operator>>(CB::Archive& ar, GameElement32& ge)
 }
 
 template<>
-inline UINT HashKey(GameElement32 key)
+struct std::hash<GameElement32>
 {
-    return key.Hash();
-}
+    size_t operator()(const GameElement32& key) const
+    {
+        return key.Hash();
+    }
+};
 
 #if !defined(NDEBUG)
 // TODO:  remove the *LegacyCheck functions after testing replacements for a while
@@ -546,9 +545,9 @@ public:
     void Serialize(CB::Archive& ar) const;
     void Serialize(CB::Archive& ar);
 
-    UINT Hash() const
+    size_t Hash() const
     {
-        return HashKey(u.buf);
+        return std::hash<UNDERLYING_TYPE>()(u.buf);
     }
 
 private:
@@ -728,10 +727,13 @@ inline CB::Archive& operator>>(CB::Archive& ar, GameElement64& ge)
 }
 
 template<>
-inline UINT HashKey(GameElement64 key)
+struct std::hash<GameElement64>
 {
-    return key.Hash();
-}
+    size_t operator()(const GameElement64& key) const
+    {
+        return key.Hash();
+    }
+};
 
 inline GameElement64 MakePieceElement(PieceID32 pid, unsigned nSide = unsigned(0))
 {
@@ -799,8 +801,11 @@ public:
 // and markers to tile IDs.
 
 template<typename KEY>
-class CGameElementStringMapT : public CMap< KEY, KEY, CB::string, const CB::string& >
+class CGameElementStringMapT : public std::unordered_map< KEY, CB::string >
 {
+private:
+    using BASE = std::unordered_map< KEY, CB::string >;
+
 public:
     CGameElementStringMapT()
     {
@@ -813,26 +818,22 @@ public:
         {
             if (!CB::GetFeatures(ar).Check(ftrSizet64Bit))
             {
-                uint32_t dwCount = value_preserving_cast<uint32_t>(this->GetCount());
+                uint32_t dwCount = value_preserving_cast<uint32_t>(this->size());
                 ar << dwCount;
             }
             else
             {
-                CB::WriteCount(ar, value_preserving_cast<size_t>(this->GetCount()));
+                CB::WriteCount(ar, this->size());
             }
-            POSITION pos = this->GetStartPosition();
-            while (pos != NULL)
+            for (const BASE::value_type& pair : *this)
             {
-                KEY elem;
-                CB::string str;
-                this->GetNextAssoc(pos, elem, str);
-                ar << elem;
-                ar << str;
+                ar << pair.first;
+                ar << pair.second;
             }
         }
         else
         {
-            this->RemoveAll();
+            this->clear();
             size_t count;
             if (!CB::GetFeatures(ar).Check(ftrSizet64Bit))
             {
@@ -850,42 +851,9 @@ public:
                 ar >> dwElem;
                 CB::string str;
                 ar >> str;
-                this->SetAt(dwElem, str);
+                (*this)[dwElem] = str;;
             }
         }
-    }
-
-    void Clone(const CGameElementStringMapT& pMapToCopy)
-    {
-        this->RemoveAll();
-
-        POSITION pos = pMapToCopy.GetStartPosition();
-        while (pos != NULL)
-        {
-            CB::string str;
-            KEY elem;
-            pMapToCopy.GetNextAssoc(pos, elem, str);
-            this->SetAt(elem, str);
-        }
-    }
-
-    BOOL Compare(const CGameElementStringMapT& pMapToCompare) const
-    {
-        if (this->GetCount() != pMapToCompare.GetCount())
-            return FALSE;                       // Different sizes so no match
-        POSITION pos = pMapToCompare.GetStartPosition();
-        while (pos != NULL)
-        {
-            CB::string strToCompare;
-            CB::string strOurs;
-            KEY elem;
-            pMapToCompare.GetNextAssoc(pos, elem, strToCompare);
-            if (!Lookup(elem, strOurs))
-                return FALSE;                   // Not found so no match
-            if (strToCompare != strOurs)
-                return FALSE;                   // values don't match
-        }
-        return TRUE;
     }
 };
 

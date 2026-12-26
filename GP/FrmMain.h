@@ -40,7 +40,7 @@ public:
 
 // Attributes
 public:
-    CDocument* GetCurrentDocument();
+    wxDocument* GetCurrentDocument();
 
     CDockPalette& GetDockingMarkerWindow() { return *m_wndMarkPal; }
     CDockPalette& GetDockingTrayAWindow() { return *m_wndTrayPalA; }

@@ -23,7 +23,6 @@
 //
 
 #include    "stdafx.h"
-#include    <afxadv.h>
 #include    "Gm.h"
 #include    "GmDoc.h"
 #include    "ResTbl.h"
@@ -876,17 +875,17 @@ void CGbxProjView::OnEditCopy(wxCommandEvent& /*event*/)
     TRY
     {
         wxMemoryOutputStream file;
-        CB::Archive ar(file);
+        CB::Archive ar(pDoc, file);
         pTMgr.CopyTileImagesToArchive(ar, tidtbl);
         ar.Close();
 
         wxMemoryOutputStream file2;
-        CB::Archive ar2(file2);
+        CB::Archive ar2(pDoc, file2);
         ar2 << tidtbl;
         ar2.Close();
 
         wxMemoryOutputStream file3;
-        CB::Archive ar3(file3);
+        CB::Archive ar3(pDoc, file3);
         ar3 << value_preserving_cast<uintptr_t>(pDoc.GetGameBoxID());
         ar3 << value_preserving_cast<uintptr_t>(wxGetProcessId());// To distinguish between same GBox in other files
         ar3.Close();
@@ -958,7 +957,7 @@ void CGbxProjView::OnEditPaste(wxCommandEvent& event)
             CB_VERIFY(wxTheClipboard->GetData(tiles));
             wxMemoryInputStream file(tiles.GetData(), tiles.GetDataSize());
 
-            CB::Archive ar(file);
+            CB::Archive ar(pDoc, file);
             int nCurSel = m_listTiles->GetTopSelectedItem();
             size_t nCurSel2 = nCurSel == wxNOT_FOUND ? Invalid_v<size_t> : value_preserving_cast<size_t>(nCurSel);
             pTMgr.CreateTilesFromTileImageArchive(ar, nGrp, &tidtbl, nCurSel2);
@@ -971,7 +970,7 @@ void CGbxProjView::OnEditPaste(wxCommandEvent& event)
         {
             CGmBoxHint hint;
             hint.GetArgs<HINT_TILECREATED>().m_tid = tidtbl[i];
-            pDoc.UpdateAllViews(NULL, HINT_TILECREATED, &hint);
+            pDoc.UpdateAllViews(NULL, hint);
         }
         m_listTiles->SetCurSelsMapped(tidtbl);
         m_listTiles->ShowFirstSelection();
@@ -1021,7 +1020,7 @@ void CGbxProjView::OnEditMove(wxCommandEvent& event)
                 CB_VERIFY(wxTheClipboard->GetData(tids));
                 wxMemoryInputStream file(tids.GetData(), tids.GetDataSize());
 
-                CB::Archive ar(file);
+                CB::Archive ar(pDoc, file);
                 std::vector<TileID> tidtbl;
                 ar >> tidtbl;
                 ar.Close();
@@ -1116,10 +1115,10 @@ void CGbxProjView::OnProjectSaveTileFile(wxCommandEvent& /*event*/)
             // wx reports error (asynchronously) automatically
             return;
         }
-        CB::Archive ar(file);
+        CB::Archive ar(pDoc, file);
         ar.Write(FILEGTLSIGNATURE, 4);
         // TODO:  if new format ever needed, use Features
-        ar << (WORD)NumVersion(fileGtlVerMajor, fileGtlVerMinor);
+        ar << (WORD)NumVersion(fileGtlVerMajor(), fileGtlVerMinor());
         pTMgr.CopyTileImagesToArchive(ar, tidtbl);
         ar.Close();
         file.Close();
@@ -1169,7 +1168,7 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
     wxBusyCursor busyCursor;
     TRY
     {
-        CB::Archive ar(file);
+        CB::Archive ar(pDoc, file);
         BYTE chSig[4];
         if (ar.Read(chSig, 4) != 4)
             AfxThrowMemoryException();
@@ -1184,7 +1183,7 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
         }
         WORD wVersion;
         ar >> wVersion;
-        if (wVersion > (WORD)NumVersion(fileGtlVerMajor, fileGtlVerMinor))
+        if (wVersion > (WORD)NumVersion(fileGtlVerMajor(), fileGtlVerMinor()))
         {
             wxMessageBox(CB::string::LoadString(IDP_ERR_GTLBVERSION),
                         CB::GetAppName(),
@@ -1203,7 +1202,7 @@ void CGbxProjView::OnProjectLoadTileFile(wxCommandEvent& /*event*/)
         {
             CGmBoxHint hint;
             hint.GetArgs<HINT_TILECREATED>().m_tid = tidtbl[i];
-            pDoc.UpdateAllViews(NULL, HINT_TILECREATED, &hint);
+            pDoc.UpdateAllViews(NULL, hint);
         }
         m_listTiles->SetCurSelsMapped(tidtbl);
         m_listTiles->ShowFirstSelection();
@@ -1502,8 +1501,9 @@ bool wxGbxProjView::OnCreate(wxDocument* doc, long flags)
 
 void wxGbxProjView::OnUpdate(wxView* sender, wxObject* hint /*= nullptr*/)
 {
-    CGmBoxHintWx* gbxHint = dynamic_cast<CGmBoxHintWx*>(hint);
-    if (gbxHint && gbxHint->hint == HINT_DOCREADY)
+    CGmBoxHintRef* gbxHintRef = dynamic_cast<CGmBoxHintRef*>(hint);
+    const CGmBoxHint& gbxHint = gbxHintRef ? *gbxHintRef : CGmBoxHintRef(HINT_INVALID);
+    if (gbxHint.GetHint() == HINT_DOCREADY)
     {
         new CGbxProjView(*this);
         GetFrame().Show();

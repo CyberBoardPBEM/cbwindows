@@ -56,7 +56,7 @@ namespace {
 
 /////////////////////////////////////////////////////////////////////////////
 
-wxBEGIN_EVENT_TABLE(CTinyBoardView, CB::ProcessEventOverride<wxScrolledCanvas>)
+wxBEGIN_EVENT_TABLE(CTinyBoardView, CTinyBoardView::BASE)
     EVT_LEFT_DOWN(OnLButtonDown)
     EVT_RIGHT_DOWN(OnRButtonDown)
 #if 0

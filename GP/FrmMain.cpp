@@ -169,6 +169,23 @@ CMainFrame::CMainFrame() :
         }
     }
 
+    /* CB3.10 has some commands that aren't on menus,
+        so those accelerators need to be added by hand */
+    const auto pairs = {
+        std::make_pair("Alt+Ctrl+Shift+M", XRCID("ID_DEBUG_MOVELIST")),
+        std::make_pair("Alt+Ctrl+Shift+P", XRCID("ID_DEBUG_PIECETABLE")),
+    };
+    std::vector<wxAcceleratorEntry> entries;
+    for (const auto& pair : pairs)
+    {
+        wxAcceleratorEntry entry;
+        entry.FromString(pair.first);
+        entry.Set(entry.GetFlags(), entry.GetKeyCode(), pair.second);
+        entries.push_back(entry);
+    }
+    wxAcceleratorTable accel(value_preserving_cast<int>(entries.size()), entries.data());
+    SetAcceleratorTable(accel);
+
     // Build the main window tool bar.
     static const CB::AuiToolBar::ToolArgs standardArgs[] = {
         { wxID_NEW, ID_FILE_NEW },
@@ -330,7 +347,7 @@ CMainFrame::CMainFrame() :
 
     if (!m_wndMarkPal->Create(this, wxID_ANY))
     {
-        TRACE0("Failed to create marker palette dock window\n");
+        CPP20_TRACE("Failed to create marker palette dock window\n");
         AfxThrowMemoryException();      // fail to create
     }
     auiManager.AddPane(&*m_wndMarkPal, wxAuiPaneInfo().
@@ -340,7 +357,7 @@ CMainFrame::CMainFrame() :
 
     if (!m_wndMessage->Create(*this))
     {
-        TRACE0("Failed to create message window\n");
+        CPP20_TRACE("Failed to create message window\n");
         AfxThrowMemoryException();      // fail to create
     }
     auiManager.AddPane(&*m_wndMessage, wxAuiPaneInfo().
@@ -815,15 +832,10 @@ void CMainFrame::UpdatePaletteWindow(wxWindow& pWnd, BOOL bIsOn)
 
 /////////////////////////////////////////////////////////////////////////////
 
-CDocument* CMainFrame::GetCurrentDocument()
+wxDocument* CMainFrame::GetCurrentDocument()
 {
     wxDocManager& docMgr = CheckedDeref(wxDocManager::GetDocumentManager());
-    wxDocument* doc = docMgr.GetCurrentDocument();
-    if (!doc)
-    {
-        return nullptr;
-    }
-    return dynamic_cast<CGamDoc&>(*doc);
+    return docMgr.GetCurrentDocument();
 }
 
 CReadMsgWnd& CMainFrame::GetMessageWindow()

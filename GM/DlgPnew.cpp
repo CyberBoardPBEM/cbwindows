@@ -190,9 +190,9 @@ void CPieceNewDialog::CreatePiece()
                 strText = m_sideTexts[size_t(0)];
             }
             if (!strText.empty())
-                m_pDoc->GetGameStringMap().SetAt(ge, strText);
+                m_pDoc->GetGameStringMap()[ge] = strText;
             else
-                m_pDoc->GetGameStringMap().RemoveKey(ge);
+                m_pDoc->GetGameStringMap().erase(ge);
         }
         PieceDef& pPce = m_pPMgr->GetPiece(pid);
         // Initially clear this

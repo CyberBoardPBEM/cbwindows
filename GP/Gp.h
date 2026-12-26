@@ -214,12 +214,6 @@ public:
 
 // Attributes
 public:
-    CDocument* GetCurrentDocument();
-
-#if 0
-    CMultiDocTemplate* m_pBrdViewTmpl;
-#endif
-
     DWORD   m_dwHtmlHelpCookie;
     BOOL    m_bDisableHtmlHelp;
     HANDLE  m_hHtmlProcessHandle;

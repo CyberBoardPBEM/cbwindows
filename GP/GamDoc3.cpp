@@ -99,27 +99,14 @@ Game file format for versions 2.90 and greater:
 
 void CGamDoc::Serialize(CB::Archive& ar)
 {
-    ar.m_pDocument = *this;
+    wxASSERT(ar.m_pDocument == this);
     if (IsScenario())
         SerializeScenario(ar);
     else
         SerializeGame(ar);
-    SetLoadingVersion(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
+    SetLoadingVersion(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()));
     SetFileFeatures(GetCBFeatures());
 }
-
-#ifdef _DEBUG
-void CGamDoc::AssertValid() const
-{
-    mfcDoc->CDocument::AssertValid();
-}
-
-void CGamDoc::Dump(CDumpContext& dc) const
-{
-    mfcDoc->CDocument::Dump(dc);
-}
-
-#endif //_DEBUG
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -129,12 +116,12 @@ void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
     {
         // Scenario file header
         ar.Write(FILEGMVSIGNATURE, 4);
-        ar << value_preserving_cast<uint8_t>(fileGmvVerMajor);
-        ar << value_preserving_cast<uint8_t>(fileGmvVerMinor);
+        ar << value_preserving_cast<uint8_t>(fileGmvVerMajor());
+        ar << value_preserving_cast<uint8_t>(fileGmvVerMinor());
 
         // leave space for pointer to feature list at end of file
         uint64_t offsetOffsetFeatureTable = UINT64_MAX;
-        if (NumVersion(fileGmvVerMajor, fileGmvVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) >= NumVersion(5, 0))
         {
             offsetOffsetFeatureTable = ar.Tell();
             ar << uint64_t(0);
@@ -171,12 +158,12 @@ void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
             }
             c_fileFeatures.Add(ftrImgBMPZlib);
         }
-        else if (NumVersion(fileGmvVerMajor, fileGmvVerMinor) == NumVersion(4, 0)) {
+        else if (NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) == NumVersion(4, 0)) {
             c_fileFeatures = GetCBFile4Features();
         }
         else
         {
-            wxASSERT(NumVersion(fileGmvVerMajor, fileGmvVerMinor) <= NumVersion(3, 90));
+            wxASSERT(NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) <= NumVersion(3, 90));
             c_fileFeatures = Features();
         }
 
@@ -187,7 +174,7 @@ void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
         pHist->Serialize(ar);
 
         // serialize done, so write features now
-        if (NumVersion(fileGmvVerMajor, fileGmvVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) >= NumVersion(5, 0))
         {
             uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
@@ -231,7 +218,7 @@ void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
             {
                 wxASSERT(!"exception");
                 // report file too new
-                verMajor = value_preserving_cast<uint8_t>(fileGbxVerMajor + 1);
+                verMajor = value_preserving_cast<uint8_t>(fileGbxVerMajor() + 1);
             }
         }
         else if (NumVersion(verMajor, verMinor) == NumVersion(4, 0))
@@ -244,7 +231,7 @@ void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
         }
 
         if (NumVersion(verMajor, verMinor) >
-            NumVersion(fileGmvVerMajor, fileGmvVerMinor) &&
+            NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) &&
             // file 3.90 is the same as 3.10
             NumVersion(verMajor, verMinor) != NumVersion(3, 90))
         {
@@ -254,7 +241,7 @@ void CGamDoc::SerializeMoveSet(CB::Archive& ar, CHistRecord*& pHist)
             AfxThrowArchiveException(CArchiveException::genericException);
         }
         SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(verMajor, verMinor),
-                                                        NumVersion(fileGamVerMajor, fileGamVerMinor));
+                                                        NumVersion(fileGamVerMajor(), fileGamVerMinor()));
         SetFileFeaturesGuard setFileFeaturesGuard(ar,
                                                     std::move(fileFeatures),
                                                     Features(GetCBFeatures()));
@@ -363,7 +350,7 @@ void CGamDoc::SerializeGame(CB::Archive& ar)
             m_pHistTbl->Serialize(ar);
 
         // serialize done, so write features now
-        if (NumVersion(fileGsnVerMajor, fileGsnVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) >= NumVersion(5, 0))
         {
             uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
@@ -533,7 +520,7 @@ void CGamDoc::SerializeGame(CB::Archive& ar)
             CTrayManager& pTMgr = GetTrayManager();
             while (pTMgr.FindPieceIDInTraySet(PieceID(0)) != NULL)
             {
-                TRACE0("Removed bogus PieceID 0 from tray\n");
+                CPP20_TRACE("Removed bogus PieceID 0 from tray\n");
                 pTMgr.RemovePieceIDFromTraySets(PieceID(0));
             }
         }
@@ -572,7 +559,7 @@ void CGamDoc::SerializeScenario(CB::Archive& ar)
     if (ar.IsStoring())
     {
         // serialize done, so write features now
-        if (NumVersion(fileGsnVerMajor, fileGsnVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) >= NumVersion(5, 0))
         {
             uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
@@ -601,12 +588,12 @@ void CGamDoc::SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFea
 {
     if (ar.IsStoring())
     {
-        ASSERT(fileGsnVerMajor == fileGamVerMajor &&
-                fileGsnVerMinor == fileGamVerMinor);
-        ar << value_preserving_cast<uint8_t>(fileGsnVerMajor);
-        ar << value_preserving_cast<uint8_t>(fileGsnVerMinor);
+        wxASSERT(fileGsnVerMajor() == fileGamVerMajor() &&
+                fileGsnVerMinor() == fileGamVerMinor());
+        ar << value_preserving_cast<uint8_t>(fileGsnVerMajor());
+        ar << value_preserving_cast<uint8_t>(fileGsnVerMinor());
 
-        if (NumVersion(fileGsnVerMajor, fileGsnVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) >= NumVersion(5, 0))
         {
             // leave space for pointer to feature list at end of file
             offsetOffsetFeatureTable = ar.Tell();
@@ -643,13 +630,13 @@ void CGamDoc::SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFea
                 c_fileFeatures.Add(ftrSizet64Bit);
             }
         }
-        else if (NumVersion(fileGsnVerMajor, fileGsnVerMinor) == NumVersion(4, 0) ||
-            NumVersion(fileGsnVerMajor, fileGsnVerMinor) == NumVersion(104, 5)) {
+        else if (NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) == NumVersion(4, 0) ||
+            NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) == NumVersion(104, 5)) {
             c_fileFeatures = GetCBFile4Features();
         }
         else
         {
-            wxASSERT(NumVersion(fileGmvVerMajor, fileGmvVerMinor) == NumVersion(3, 10));
+            wxASSERT(NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) == NumVersion(3, 10));
             c_fileFeatures = Features();
         }
 
@@ -759,7 +746,7 @@ void CGamDoc::SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFea
             {
                 wxASSERT(!"exception");
                 // report file too new
-                verMajor = value_preserving_cast<uint8_t>(fileGbxVerMajor + 1);
+                verMajor = value_preserving_cast<uint8_t>(fileGbxVerMajor() + 1);
             }
         }
         else if (NumVersion(verMajor, verMinor) == NumVersion(4, 0))
@@ -772,7 +759,7 @@ void CGamDoc::SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFea
         }
 
         if (NumVersion(verMajor, verMinor) >
-            NumVersion(fileGsnVerMajor, fileGsnVerMinor) &&
+            NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) &&
             // file 3.90 is the same as 3.10
             NumVersion(verMajor, verMinor) != NumVersion(3, 90))
         {
@@ -781,7 +768,7 @@ void CGamDoc::SerializeScenarioOrGame(CB::Archive& ar, uint64_t& offsetOffsetFea
                             wxOK | wxICON_EXCLAMATION);
             AfxThrowArchiveException(CArchiveException::genericException);
         }
-        if (NumVersion(verMajor, verMinor) < NumVersion(fileGbxVerMajor, fileGbxVerMinor))
+        if (NumVersion(verMajor, verMinor) < NumVersion(fileGbxVerMajor(), fileGbxVerMinor()))
         {
             if (wxMessageBox(CB::string::LoadString(IDS_WARN_FILE_UPGRADE),
                             CB::GetAppName(),

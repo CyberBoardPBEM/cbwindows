@@ -170,9 +170,10 @@ CB::string::~string()
     public:
         ~Report()
         {
-            /* WARNING:  don't use CPP20_TRACE here (it creates
-                more CB::string instances) */
-            TRACE("strs %zu, wxstrs %zu, stdwides %zu\n", strs, wxstrs, stdwides);
+            std::string s = std::format("{}({}):  strs {}, wxstrs {}, stdwides {}\n",
+                                            __FILE__, __LINE__,
+                                            strs, wxstrs, stdwides);
+            OutputDebugStringA(s.c_str());
         }
     } report;
     ++strs;
@@ -308,8 +309,14 @@ void CB::string::Serialize(CB::Archive& ar) const
     CString cs = cp1252.c_str();
     ar << cs;
 #else
-    WriteStringLength(ar, cp1252.size());
-    ar.Write(cp1252.c_str(), value_preserving_cast<UINT>(cp1252.size()));
+    /* Windows API expects \r\n,
+        but wx and std::ostream expect \n.  To maintain CB3.10
+        file compatibility, use \r\n in files, but \n in
+        memory */
+    static const std::regex re("\n", std::regex_constants::optimize);
+    std::string temp = std::regex_replace(cp1252, re, "\r\n");
+    WriteStringLength(ar, temp.size());
+    ar.Write(temp.c_str(), value_preserving_cast<UINT>(temp.size()));
 #endif
 }
 
@@ -333,6 +340,13 @@ void CB::string::Serialize(CB::Archive& ar)
     {
         AfxThrowArchiveException(CArchiveException::genericException);
     }
+    /* Windows API expects \r\n,
+        but wx and std::ostream expect \n.  To maintain CB3.10
+        file compatibility, use \r\n in files, but \n in
+        memory */
+    static const std::regex re("\r\n", std::regex_constants::optimize);
+    std::string temp = std::regex_replace(cp1252, re, "\n");
+    cp1252 = std::move(temp);
 #endif
 }
 
@@ -348,6 +362,124 @@ void CB::SendEventToDescendants(wxWindow& wnd, wxEvent& event, bool deep /*= tru
             SendEventToDescendants(**i, event, true);
         }
     }
+}
+
+/////////////////////////////////////////////////////////////////////////////
+// CB::Document diagnostics
+
+#ifdef _DEBUG
+void CB::Document::AssertValid() const
+{
+    AfxThrowNotSupportedException();
+}
+
+void CB::Document::Dump(CDumpContext& dc) const
+{
+    AfxThrowNotSupportedException();
+}
+
+#endif //_DEBUG
+
+// Called by OnSaveDocument and OnOpenDocument to implement standard
+// Save/Load behaviour. Re-implement in derived class for custom
+// behaviour.
+bool CB::Document::DoSaveDocument(const wxString& lpszPathName)
+{
+    ENSURE(lpszPathName);
+
+    CB::TempFFileOutputStream pFile(lpszPathName);
+
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    CB::Archive saveArchive(dynamic_cast<CGamDoc&>(*this), pFile, CB::Archive::bNoFlushOnDelete);
+    saveArchive.m_bForceFlat = FALSE;
+    try
+    {
+        try
+        {
+            CWaitCursor wait;
+            Serialize(saveArchive);     // save me
+            saveArchive.Close();
+        }
+        catch (CException* e)
+        {
+            CB::string err = std::format(L"{}", *e);
+            e->Delete();
+            throw std::runtime_error(err.std_str());
+        }
+    }
+    catch (std::exception& e)
+    {
+        CB::string err = std::format(L"Save {} exception:  {}", lpszPathName, e.what());
+        wxMessageBox(err,
+                        CB::GetAppName(),
+                        wxOK | wxICON_EXCLAMATION);
+        return FALSE;
+    }
+
+    SetModifiedFlag(FALSE);     // back to unmodified
+
+    return TRUE;        // success
+}
+
+// based on MFC source, but adapted for CB
+bool CB::Document::DoOpenDocument(const wxString& lpszPathName)
+{
+#ifdef _DEBUG
+    if (IsModified())
+        CPP20_TRACE("Warning: OnOpenDocument replaces an unsaved document.\n");
+#endif
+
+    ENSURE(lpszPathName);
+
+    wxFFileInputStream pFile(lpszPathName);
+    if (!pFile.IsOk())
+    {
+        // wx reports error (asynchronously) automatically
+        return false;
+    }
+
+    DeleteContents();
+    SetModifiedFlag();  // dirty during de-serialize
+
+    CB::Archive loadArchive(dynamic_cast<CGamDoc&>(*this), pFile, CB::Archive::bNoFlushOnDelete);
+    loadArchive.m_bForceFlat = FALSE;
+    try
+    {
+        try
+        {
+            CWaitCursor wait;
+            if (pFile.GetLength() != 0)
+                Serialize(loadArchive);     // load me
+            loadArchive.Close();
+        }
+        catch (CException* e)
+        {
+            CB::string err = std::format(L"{}", *e);
+            e->Delete();
+            throw std::runtime_error(err.std_str());
+        }
+    }
+    catch (std::exception& e)
+    {
+        DeleteContents();   // remove failed contents
+        // avoid close doc msg box
+        SetModifiedFlag(false);
+
+        CB::string err = std::format(L"Open {} error:  {}", lpszPathName, e.what());
+        wxMessageBox(err,
+                        CB::GetAppName(),
+                        wxOK | wxICON_EXCLAMATION);
+        return FALSE;
+    }
+
+    SetModifiedFlag(FALSE);     // start off with unmodified
+
+    return TRUE;
 }
 
 CB::View::View() = default;
@@ -1218,98 +1350,6 @@ namespace CB
     }
 }
 
-BOOL CB::RelayOnCmdMsg(wxEvtHandler& dest,
-                        UINT nID, int nCode, void* pExtra,
-                        AFX_CMDHANDLERINFO* pHandlerInfo,
-                        bool moreHandlers/* = false */)
-{
-    switch (nCode)
-    {
-        case CN_COMMAND:
-        {
-            // MFC uses this as part of its CN_UPDATE_COMMAND_UI
-            if (pHandlerInfo)
-            {
-                /* MFC checks whether handler exists, but that's
-                not possible in wx
-                (see https://groups.google.com/g/wx-dev/c/DD9CYFAjbdM/m/ndNP3TZXBgAJ),
-                so approximate this way */
-                class CDummyCmdUI : public CCmdUI
-                {
-                    void Enable(BOOL) override {}
-                    void SetCheck(int nCheck = 1) override {}   // 0, 1 or 2 (indeterminate)
-                };
-                CDummyCmdUI dummy;
-                return RelayOnCmdMsg(dest, nID, CN_UPDATE_COMMAND_UI, &dummy, nullptr);
-            }
-            wxCommandEvent event(wxEVT_MENU, CB::ToWxID(nID));
-            return dest.ProcessEvent(event);
-        }
-        case CN_UPDATE_COMMAND_UI:
-        {
-            CCmdUI& pCmdUI = CheckedDeref(static_cast<CCmdUI*>(pExtra));
-            wxUpdateUIEvent event(CB::ToWxID(nID));
-            event.Allow3rdState();
-#if !defined(GPLAY)
-            CColorCmdUI* colorCmdUI = dynamic_cast<CColorCmdUI*>(&pCmdUI);
-            if (colorCmdUI)
-            {
-                event.SetClientData(colorCmdUI);
-            }
-#endif
-            bool retval = dest.ProcessEvent(event);
-            if (retval && moreHandlers &&
-                !(event.GetSetEnabled() && event.GetEnabled()))
-            {
-                retval = false;
-            }
-            if (retval)
-            {
-                /* enable the menu, even if the item isn't
-                    (this handles the image tool menu when
-                    the small bmp is selected) */
-                if (pCmdUI.m_pSubMenu != NULL)
-                {
-                    pCmdUI.m_pMenu->EnableMenuItem(pCmdUI.m_nIndex,
-                        MF_BYPOSITION | MF_ENABLED);
-                }
-                if (event.GetSetEnabled())
-                {
-                    pCmdUI.Enable(event.GetEnabled());
-                    if (moreHandlers && !event.GetEnabled())
-                    {
-                        return false;
-                    }
-                }
-                if (event.GetSetChecked())
-                {
-                    switch (event.Get3StateValue())
-                    {
-                        case wxCHK_UNCHECKED:
-                            pCmdUI.SetCheck(0);
-                            break;
-                        case wxCHK_CHECKED:
-                            pCmdUI.SetCheck(1);
-                            break;
-                        case wxCHK_UNDETERMINED:
-                            pCmdUI.SetCheck(2);
-                            break;
-                        default:
-                            wxASSERT(!"impossible value");
-                    }
-                }
-                if (event.GetSetText())
-                {
-                    pCmdUI.SetText(event.GetText());
-                }
-            }
-            return retval;
-        }
-        default:
-            return false;
-    }
-}
-
 namespace CB
 {
     int ToMFCID(int wxId)
@@ -1348,70 +1388,6 @@ namespace CB
             return 0;
         }
     }
-}
-
-bool CB::RelayProcessEvent(CCmdTarget& dest,
-                            wxEvent& event)
-{
-    if (event.GetEventType() == wxEVT_MENU)
-    {
-        wxCommandEvent& cmdEvent = dynamic_cast<wxCommandEvent&>(event);
-        if (int mfcId = ToMFCID(cmdEvent.GetId()))
-        {
-            return dest.OnCmdMsg(mfcId, CN_COMMAND, nullptr, nullptr);
-        }
-    }
-    else if (event.GetEventType() == wxEVT_UPDATE_UI)
-    {
-        wxUpdateUIEvent& uuiEvent = dynamic_cast<wxUpdateUIEvent&>(event);
-        if (int mfcId = ToMFCID(uuiEvent.GetId()))
-        {
-            class Adapter : public CCmdUI
-            {
-            public:
-                Adapter(wxUpdateUIEvent& e) : wxUUIEvent(e) {}
-                void Enable(BOOL bOn = TRUE) override
-                {
-                    wxUUIEvent.Enable(bOn);
-                }
-                void SetCheck(int nCheck = 1) override   // 0, 1 or 2 (indeterminate)
-                {
-                    switch (nCheck)
-                    {
-                        case 0:
-                            wxUUIEvent.Check(false);
-                            break;
-                        case 1:
-                            wxUUIEvent.Check(true);
-                            break;
-                        case 2:
-                            wxASSERT(!"untested code");
-                            wxUUIEvent.Set3StateValue(wxCHK_UNDETERMINED);
-                            break;
-                        default:
-                            wxASSERT(!"unknown value");
-                    }
-                }
-                void SetRadio(BOOL bOn = TRUE) override
-                {
-                    wxASSERT(!"not implemented");
-                }
-                void SetText(LPCTSTR lpszText) override
-                {
-                    wxUUIEvent.SetText(lpszText);
-                }
-            private:
-                wxUpdateUIEvent& wxUUIEvent;
-            };
-            Adapter cmdui(uuiEvent);
-            if (dest.OnCmdMsg(mfcId, CN_UPDATE_COMMAND_UI, &cmdui, nullptr))
-            {
-                return true;
-            }
-        }
-    }
-
-    return false;
 }
 
 int CB::GetMouseButtons(const wxMouseState& event)
@@ -1787,6 +1763,10 @@ namespace CB
         return s;
     }
 
+#pragma push_macro("CFile")
+#undef CFile
+#pragma push_macro("CMemFile")
+#undef CMemFile
     OwnerPtr<CFile> NewFile(const wxStreamBase& s)
     {
         if (dynamic_cast<const wxMemoryInputStream*>(&s))
@@ -1827,7 +1807,8 @@ namespace CB
         }
     }
 
-    Archive::Archive(wxInputStream& pFile, unsigned nMode) :
+    Archive::Archive(CGamDoc& doc, wxInputStream& pFile, unsigned nMode) :
+        m_pDocument(&doc),
         mode(nMode | load),
         mfcArchiveFile(NewFile(pFile)),
         mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::load)
@@ -1835,7 +1816,8 @@ namespace CB
         wxIStreamImpl = &pFile;
     }
 
-    Archive::Archive(wxOutputStream& pFile, unsigned nMode) :
+    Archive::Archive(CGamDoc& doc, wxOutputStream& pFile, unsigned nMode) :
+        m_pDocument(&doc),
         mode(nMode),
         mfcArchiveFile(NewFile(pFile)),
         mfcArchive(&*mfcArchiveFile, nMode | decltype(mfcArchive)::store)
@@ -1911,6 +1893,7 @@ namespace CB
             CheckedDeref(IStream()).SeekI(value_preserving_cast<wxFileOffset>(pos), wxMode);
         }
     }
+#pragma pop_macro("CFile")
 
     size_t Archive::Read(void* lpBuf, size_t nMax)
     {
@@ -2034,6 +2017,7 @@ namespace CB
         }
         mfcArchiveFile->Close();
     }
+#pragma pop_macro("CMemFile")
 
     Archive& Archive::operator<<(bool v)
     {

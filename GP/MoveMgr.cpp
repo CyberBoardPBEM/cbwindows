@@ -121,7 +121,7 @@ BOOL CBoardPieceMove::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CBoardPieceMove::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CBoardPieceMove::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -258,11 +258,11 @@ void CBoardPieceMove::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CBoardPieceMove::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CBoardPieceMove::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    board = {}, pos = {}, pid = {}, @({}, {})\r\n",
+    CB::string szBfr = std::format(L"    board = {}, pos = {}, pid = {}, @({}, {})\n",
         m_nBrdNum, m_ePos, m_pid, m_ptCtr.x, m_ptCtr.y);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    file << szBfr;
 }
 #endif
 
@@ -283,7 +283,7 @@ BOOL CTrayPieceMove::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CTrayPieceMove::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CTrayPieceMove::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -356,11 +356,11 @@ void CTrayPieceMove::Serialize(CB::Archive& ar)
 }
 
 #ifdef _DEBUG
-void CTrayPieceMove::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CTrayPieceMove::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    tray = {}, nPos = {}, pid = {}\r\n",
+    CB::string szBfr = std::format(L"    tray = {}, nPos = {}, pid = {}\n",
         m_nTrayNum, m_nPos, m_pid);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    file << szBfr;
 }
 #endif
 
@@ -372,7 +372,7 @@ BOOL CPieceSetSide::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CPieceSetSide::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CPieceSetSide::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -535,9 +535,9 @@ void CPieceSetSide::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CPieceSetSide::DumpToTextFile(const CGamDoc& pDoc, CFile& file) const
+void CPieceSetSide::DumpToTextFile(const CGamDoc& pDoc, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    Piece {} is flipped:{} to {} visible.\r\n",
+    CB::string szBfr = std::format(L"    Piece {} is flipped:{} to {} visible.\n",
         m_pid,
         [](CPieceTable::Flip f) {
             switch (f) {
@@ -550,7 +550,7 @@ void CPieceSetSide::DumpToTextFile(const CGamDoc& pDoc, CFile& file) const
                 case CPieceTable::fRandom:
                     return "random"_cbstring;
                 default:
-                    ASSERT(!"invalid value");
+                    wxASSERT(!"invalid value");
                     return "invalid"_cbstring;
             }
         }(m_flip),
@@ -564,7 +564,7 @@ void CPieceSetSide::DumpToTextFile(const CGamDoc& pDoc, CFile& file) const
                 return "side "_cbstring + std::format(L"{}", side);
             }
         }(pDoc, m_pid, m_side));
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    file << szBfr;
 }
 #endif
 
@@ -576,7 +576,7 @@ BOOL CPieceSetFacing::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CPieceSetFacing::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CPieceSetFacing::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -666,10 +666,10 @@ void CPieceSetFacing::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CPieceSetFacing::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CPieceSetFacing::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    Piece {} is rotated {} degrees.\r\n", m_pid, m_nFacingDegCW);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    CB::string szBfr = std::format(L"    Piece {} is rotated {} degrees.\n", m_pid, m_nFacingDegCW);
+    file << szBfr;
 }
 #endif
 
@@ -681,7 +681,7 @@ BOOL CPieceSetOwnership::ValidatePieces(const CGamDoc& pDoc) const
 #ifdef _DEBUG
     BOOL bUsed = pDoc.GetPieceTable().IsPieceUsed(m_pid);
     if (!bUsed)
-        TRACE1("CPieceSetOwnership::ValidatePieces - Piece %u not in piece table.\n", value_preserving_cast<UINT>(static_cast<PieceID::UNDERLYING_TYPE>(m_pid)));
+        CPP20_TRACE("CPieceSetOwnership::ValidatePieces - Piece {} not in piece table.\n", m_pid);
     return bUsed;
 #else
     return pDoc.GetPieceTable().IsPieceUsed(m_pid);
@@ -775,11 +775,11 @@ void CPieceSetOwnership::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CPieceSetOwnership::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CPieceSetOwnership::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    Piece {} has ownership changed to {:#X}.\r\n",
+    CB::string szBfr = std::format(L"    Piece {} has ownership changed to {:#X}.\n",
         m_pid, m_dwOwnerMask);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    file << szBfr;
 }
 #endif
 
@@ -868,11 +868,11 @@ void CMarkerSetFacing::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CMarkerSetFacing::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CMarkerSetFacing::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    Marker dwObjID = {:#X}, mid = {} is rotated {} degrees.\r\n",
+    CB::string szBfr = std::format(L"    Marker dwObjID = {:#X}, mid = {} is rotated {} degrees.\n",
         m_dwObjID, m_mid, m_nFacingDegCW);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    file << szBfr;
 }
 #endif
 
@@ -985,11 +985,11 @@ void CBoardMarkerMove::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CBoardMarkerMove::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CBoardMarkerMove::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    board = {}, pos = {}, dwObjID = {}, mid = {}, @({}, {})\r\n",
+    CB::string szBfr = std::format(L"    board = {}, pos = {}, dwObjID = {}, mid = {}, @({}, {})\n",
         m_nBrdNum, m_ePos, m_dwObjID, m_mid, m_ptCtr.x, m_ptCtr.y);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    file << szBfr;
 }
 #endif
 
@@ -1073,10 +1073,10 @@ void CObjectDelete::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CObjectDelete::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CObjectDelete::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    dwObjID = {}\r\n", m_dwObjID);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    CB::string szBfr = std::format(L"    dwObjID = {}\n", m_dwObjID);
+    file << szBfr;
 }
 #endif
 
@@ -1215,10 +1215,10 @@ void CObjectSetText::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CObjectSetText::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CObjectSetText::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    elem = {}, text = \"{}\"\r\n", m_elem, m_strObjText);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    CB::string szBfr = std::format(L"    elem = {}, text = \"{}\"\n", m_elem, m_strObjText);
+    file << szBfr;
 }
 #endif
 
@@ -1379,10 +1379,10 @@ void CObjectLockdown::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CObjectLockdown::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CObjectLockdown::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    elem = {}, state = {}\r\n", m_elem, m_bLockState);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    CB::string szBfr = std::format(L"    elem = {}, state = {}\n", m_elem, m_bLockState);
+    file << szBfr;
 }
 #endif
 
@@ -1409,11 +1409,11 @@ void CGameStateRcd::Serialize(CB::Archive& ar)
 }
 
 #ifdef _DEBUG
-void CGameStateRcd::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CGameStateRcd::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
     static const CB::string strMsg =
-        "    To much to dump! (Trust me on this)\r\n";
-    file.Write(strMsg.a_str(), value_preserving_cast<UINT>(strMsg.a_size()));
+        "    Too much to dump! (Trust me on this)\n";
+    file << strMsg;
 }
 #endif
 
@@ -1509,11 +1509,11 @@ void CMovePlotList::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CMovePlotList::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CMovePlotList::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
     static const CB::string strMsg =
-        "    To much to dump! (just plain lazy on this one)\r\n";
-    file.Write(strMsg.a_str(), value_preserving_cast<UINT>(strMsg.a_size()));
+        "    Too much to dump! (just plain lazy on this one)\n";
+    file << strMsg;
 }
 #endif
 
@@ -1534,10 +1534,10 @@ void CMessageRcd::Serialize(CB::Archive& ar)
 }
 
 #ifdef _DEBUG
-void CMessageRcd::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CMessageRcd::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    file.Write(m_strMsg.a_str(), value_preserving_cast<UINT>(m_strMsg.a_size()));
-    file.Write("\r\n", 2);
+    file << m_strMsg;
+    file << "\n";
 }
 #endif
 
@@ -1653,20 +1653,20 @@ void CEventMessageRcd::SerializeHiddenByPrivate(CGamDoc& doc,
 }
 
 #ifdef _DEBUG
-void CEventMessageRcd::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CEventMessageRcd::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
     CB::string szBfr;
     if (m_bIsBoardEvent)
     {
-        szBfr = std::format(L"    BoardEvt = {}, nBoard = {}, (x, y) = ({}, {})\r\n",
+        szBfr = std::format(L"    BoardEvt = {}, nBoard = {}, (x, y) = ({}, {})\n",
                  m_bIsBoardEvent ? "TRUE"_cbstring : "FALSE"_cbstring, m_nBoard, m_x, m_y);
     }
     else
     {
-        szBfr = std::format(L"    BoardEvt = {}, nTray = {}, pieceID = {}\r\n",
+        szBfr = std::format(L"    BoardEvt = {}, nTray = {}, pieceID = {}\n",
                  m_bIsBoardEvent ? "TRUE"_cbstring : "FALSE"_cbstring, m_nTray, m_pieceID);
     }
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    file << szBfr;
 }
 #endif
 
@@ -1695,10 +1695,10 @@ void CCompoundMove::SerializeHiddenByPrivate(CGamDoc& /*doc*/,
 }
 
 #ifdef _DEBUG
-void CCompoundMove::DumpToTextFile(const CGamDoc& /*pDoc*/, CFile& file) const
+void CCompoundMove::DumpToTextFile(const CGamDoc& /*pDoc*/, std::ostream& file) const
 {
-    CB::string szBfr = std::format(L"    {} Compound Move.\r\n", m_bGroupBegin ? "Begin"_cbstring : "End"_cbstring);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    CB::string szBfr = std::format(L"    {} Compound Move.\n", m_bGroupBegin ? "Begin"_cbstring : "End"_cbstring);
+    file << szBfr;
 }
 #endif
 
@@ -1732,14 +1732,12 @@ CMoveList::~CMoveList()
 OwnerPtr<CMoveList> CMoveList::CloneMoveList(CGamDoc& pDoc, const CMoveList& pMoveList)
 {
     wxMemoryOutputStream oMemFile;
-    CB::Archive arStore(oMemFile);
-    arStore.m_pDocument = pDoc;
+    CB::Archive arStore(pDoc, oMemFile);
     pMoveList.Store(arStore);
     arStore.Close();
 
     wxMemoryInputStream iMemFile(oMemFile);
-    CB::Archive arLoad(iMemFile);
-    arLoad.m_pDocument = pDoc;
+    CB::Archive arLoad(pDoc, iMemFile);
     OwnerPtr<CMoveList> pNewMoveList = MakeOwner<CMoveList>();
     pNewMoveList->Load(arLoad);
     return pNewMoveList;
@@ -1835,7 +1833,7 @@ void CMoveList::PushAndSetState(CGamDoc& pDoc, size_t nIndex)
 void CMoveList::PopAndRestoreState(CGamDoc& pDoc)
 {
     ASSERT(m_pStateSave != NULL); // Better be one!
-    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
+    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()));
     m_pStateSave->RestoreState(pDoc);
     m_pStateSave = NULL;
     pDoc.SetQuietPlayback(m_bQuietPlaybackSave);
@@ -2278,7 +2276,7 @@ void CMoveList::CancelRecordingCompoundMove(CGamDoc& pDoc)
     pDoc.FlushAllIndicators();
 
     ASSERT(m_pCompoundBaseBookMark != NULL);
-    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor, fileGsnVerMinor));
+    pDoc.SetLoadingVersion(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()));
     if (!m_pCompoundBaseBookMark->RestoreState(pDoc))
     {
         // Memory error message should be here
@@ -2485,7 +2483,7 @@ void CMoveList::Load(CB::Archive& ar)
             block of moves involving the same hidden board(s) */
         /* need to examine moves in original context,
             so push current state */
-        CGamDoc& doc = CheckedDeref(CB::ToCGamDoc(ar.m_pDocument));
+        CGamDoc& doc = *ar.m_pDocument;
         class PushGameState
         {
         public:
@@ -2550,12 +2548,12 @@ static const CB::string tblTypes[CMoveRecord::mrecMax] =
     "SetObjectText", "LockObject", "EventMessage", "SetPieceOwnership"
 };
 
-void CMoveList::DumpToTextFile(const CGamDoc& pDoc, CFile& file)
+void CMoveList::DumpToTextFile(const CGamDoc& pDoc, std::ostream& file)
 {
-    CB::string szBfr = std::format(L"Current Move Group: {}\r\n", m_nSeqNum);
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
-    szBfr = std::format(L"Number of move records: {}\r\n", size());
-    file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+    CB::string szBfr = std::format(L"Current Move Group: {}\n", m_nSeqNum);
+    file << szBfr;
+    szBfr = std::format(L"Number of move records: {}\n", size());
+    file << szBfr;
 
     iterator pos;
     int nIndex = 0;
@@ -2563,10 +2561,10 @@ void CMoveList::DumpToTextFile(const CGamDoc& pDoc, CFile& file)
     {
         const CMoveRecord& pRcd = GetNext(pos);
         CMoveRecord::RcdType eType = pRcd.GetType();
-        ASSERT(eType >= 0 && eType < CMoveRecord::mrecMax);
-        szBfr = std::format(L"[Index={:04}; Seq={:04}; Hid={}: {}]\r\n", nIndex, pRcd.GetSeqNum(),
+        wxASSERT(eType >= 0 && eType < CMoveRecord::mrecMax);
+        szBfr = std::format(L"[Index={:04}; Seq={:04}; Hid={}: {}]\n", nIndex, pRcd.GetSeqNum(),
             pRcd.IsMoveHidden(pDoc, nIndex), tblTypes[eType]);
-        file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+        file << szBfr;
         pRcd.DumpToTextFile(pDoc, file);
         nIndex++;
     }

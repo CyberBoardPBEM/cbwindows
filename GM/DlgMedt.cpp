@@ -1,6 +1,6 @@
 // dlgmedt.cpp : implementation file
 //
-// Copyright (c) 1994-2024 By Dale L. Larson & William Su, All Rights Reserved.
+// Copyright (c) 1994-2026 By Dale L. Larson & William Su, All Rights Reserved.
 //
 // Permission is hereby granted, free of charge, to any person obtaining
 // a copy of this software and associated documentation files (the
@@ -159,9 +159,9 @@ bool CMarkerEditDialog::TransferDataFromWindow()
 
     CB::string strMarkText = m_editMarkerText->GetValue();
     if (strMarkText.empty())
-        m_pDoc->GetGameStringMap().RemoveKey(MakeMarkerElement(m_mid));
+        m_pDoc->GetGameStringMap().erase(MakeMarkerElement(m_mid));
     else
-        m_pDoc->GetGameStringMap().SetAt(MakeMarkerElement(m_mid), strMarkText);
+        m_pDoc->GetGameStringMap()[MakeMarkerElement(m_mid)] = strMarkText;
 
     return true;
 }
@@ -188,7 +188,11 @@ bool CMarkerEditDialog::TransferDataToWindow()
     m_listMarks->SetItemMap(&m_tbl);
 
     CB::string strMarkText;
-    m_pDoc->GetGameStringMap().Lookup(MakeMarkerElement(m_mid), strMarkText);
+    auto it = m_pDoc->GetGameStringMap().find(MakeMarkerElement(m_mid));
+    if (it != m_pDoc->GetGameStringMap().end())
+    {
+        strMarkText = it->second;
+    }
     if (!strMarkText.empty())
         m_editMarkerText->SetValue(strMarkText);
 

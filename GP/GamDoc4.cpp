@@ -66,8 +66,7 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
         // wx reports error (asynchronously) automatically
         return;
     }
-    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
-    ar.m_pDocument = *this;
+    CB::Archive ar(*this, file, CB::Archive::bNoFlushOnDelete);
     ar.m_bForceFlat = FALSE;
 
     CHistRecord* pHist = NULL;
@@ -203,7 +202,6 @@ void CGamDoc::LoadAndActivateMoveFile(const CB::string& pszPathName)
 
 BOOL CGamDoc::LoadAndActivateHistory(size_t nHistRec)
 {
-    ASSERT(m_file.m_hFile != NULL);
     ASSERT(m_pHistTbl != NULL);
 
     // Dump all select lists and move plot lists.
@@ -293,7 +291,7 @@ BOOL CGamDoc::LoadVintageHistoryMoveLists(CB::Archive& ar)
         if (!LoadVintageHistoryRecord(ar, pHist))
             return FALSE;
     }
-    SetLoadingVersion(NumVersion(fileGamVerMajor, fileGamVerMinor));
+    SetLoadingVersion(NumVersion(fileGamVerMajor(), fileGamVerMinor()));
     return TRUE;
 }
 
@@ -307,7 +305,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
         /* drop read-buffered data since next read
             will be at a different file offset */
         ar.Seek(pHist.m_dwFilePos, wxFromStart);
-        wxASSERT(ar.m_pDocument == *this);
+        wxASSERT(ar.m_pDocument == this);
         wxASSERT(!ar.m_bForceFlat);
 
         OwnerPtr<CMoveList> pMoves = MakeOwner<CMoveList>();
@@ -333,7 +331,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
             /* drop read-buffered data since next read
                 will be at a different file offset */
             ar.Seek(pHist.m_dwFilePos, wxFromStart);
-            wxASSERT(ar.m_pDocument == *this);
+            wxASSERT(ar.m_pDocument == this);
             wxASSERT(!ar.m_bForceFlat);
             SetLoadingVersion(NumVersion(0, 57));
             pMoves->Load(ar);
@@ -360,7 +358,7 @@ BOOL CGamDoc::LoadVintageHistoryRecord(CB::Archive& ar, CHistRecord& pHist)
     }
     CATCH_ALL(e)
     {
-        SetLoadingVersion(NumVersion(fileGamVerMajor, fileGamVerMinor));
+        SetLoadingVersion(NumVersion(fileGamVerMajor(), fileGamVerMinor()));
         return FALSE;
     }
     END_CATCH_ALL

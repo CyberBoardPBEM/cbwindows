@@ -25,10 +25,6 @@
 #ifndef _PPIECES_H
 #define _PPIECES_H
 
-#ifndef     __AFXTEMPL_H__
-#include    <afxtempl.h>
-#endif
-
 #ifndef     _PIECES_H
 #include    "Pieces.h"
 #endif
@@ -167,7 +163,7 @@ public:
     void Serialize(CB::Archive& ar);
 
 #ifdef _DEBUG
-    void DumpToTextFile(CFile& file) const;
+    void DumpToTextFile(std::ostream& file) const;
 #endif
 
 // Implementation

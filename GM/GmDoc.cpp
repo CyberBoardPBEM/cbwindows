@@ -70,7 +70,6 @@ static char THIS_FILE[] = __FILE__;
 #endif
 
 wxIMPLEMENT_DYNAMIC_CLASS(CGamDoc, wxDocument);
-IMPLEMENT_DYNCREATE(CGmBoxHint, CObject)
 
 #ifdef  _DEBUG
 #define new DEBUG_NEW
@@ -120,8 +119,7 @@ wxEND_EVENT_TABLE()
 
 ///////////////////////////////////////////////////////////////////////
 
-CGamDoc::CGamDoc() :
-    mfcDoc(new CGamDocMfc(*this))
+CGamDoc::CGamDoc()
 {
     m_pBMgr = NULL;
     m_pTMgr = NULL;
@@ -171,44 +169,15 @@ void CGamDoc::OnIdle(BOOL bActive)
 
 /////////////////////////////////////////////////////////////////////////////
 
-/* whichever UpdateAllViews() is used,
-    pass it also to other version,
-    but don't infinitely recurse */
-void CGamDoc::UpdateAllViews(CView* pSender, LPARAM lHint, CObject* pHint)
-{
-    // avoid recursion due to wx and mfc UpdateAllViews()
-    static wxRecursionGuardFlag s_flag;
-    wxRecursionGuard guard(s_flag);
-    if (guard.IsInside())
-    {
-        // don't allow reentrancy
-        return;
-    }
-
-    mfcDoc->CDocument::UpdateAllViews(pSender, lHint, pHint);
-    CGmBoxHint* hint = dynamic_cast<CGmBoxHint*>(pHint);
-    wxASSERT(!pHint || hint);       // pHint --> hint
-    UpdateAllViews(nullptr, CGmBoxHintWx(lHint, hint));
-}
-
 // wxWidgets
 void CGamDoc::UpdateAllViews(wxView* sender /*= nullptr*/, wxObject* hint /*= nullptr*/)
 {
-    // avoid recursion due to wx and mfc UpdateAllViews()
-    static wxRecursionGuardFlag s_flag;
-    wxRecursionGuard guard(s_flag);
-    if (guard.IsInside())
-    {
-        // don't allow reentrancy
-        return;
-    }
-
     wxDocument::UpdateAllViews(sender, hint);
 
-    CGmBoxHintWx* cbhint = dynamic_cast<CGmBoxHintWx*>(hint);
-    wxASSERT(!hint || cbhint);      // hint --> cbhint
-    WORD wHint = static_cast<WORD>(cbhint ? cbhint->hint : HINT_ALWAYSUPDATE);
-    CObject* mfcHintObject = cbhint ? cbhint->hintObj : nullptr;
+    CGmBoxHintRef* ref = dynamic_cast<CGmBoxHintRef*>(hint);
+    wxASSERT(!hint || ref);      // hint --> ref
+    const CGmBoxHint& cbhint = ref ? *ref : CGmBoxHintRef(HINT_ALWAYSUPDATE);
+    CGamDocHint wHint = cbhint.GetHint();
     if (
         ((wHint & HINT_TILEGROUP) && !(wHint & ~HINT_TILEGROUP)) ||
         wHint == HINT_TILESETDELETED ||
@@ -216,7 +185,6 @@ void CGamDoc::UpdateAllViews(wxView* sender /*= nullptr*/, wxObject* hint /*= nu
         wHint == HINT_ALWAYSUPDATE
         )
         m_palTile->UpdatePaletteContents();
-    UpdateAllViews(nullptr, wHint, mfcHintObject);
 }
 
 // give bit editor chance to update doc before doc closes
@@ -229,7 +197,7 @@ bool CGamDoc::OnSaveModified()
     }
 
     // Make sure tile edits are saved.
-    UpdateAllViews(nullptr, CGmBoxHintWx(HINT_FORCETILEUPDATE));
+    UpdateAllViews(nullptr, CGmBoxHint(HINT_FORCETILEUPDATE));
 
     bool retval = wxDocument::OnSaveModified();
     if (!retval)
@@ -243,8 +211,6 @@ bool CGamDoc::OnSaveModified()
 
 bool CGamDoc::OnNewDocument()
 {
-    if (!mfcDoc->CDocument::OnNewDocument())
-        return FALSE;
     if (!wxDocument::OnNewDocument())
     {
         return false;
@@ -253,7 +219,7 @@ bool CGamDoc::OnNewDocument()
     if (retval)
     {
         // success, so tell views that doc is ready
-        UpdateAllViews(nullptr, CGmBoxHintWx(HINT_DOCREADY));
+        UpdateAllViews(nullptr, CGmBoxHint(HINT_DOCREADY));
     }
     return retval;
 }
@@ -269,7 +235,7 @@ bool CGamDoc::OnOpenDocument(const wxString& lpszPathName)
         {
             if (retval)
             {
-                doc.UpdateAllViews(nullptr, CGmBoxHintWx(HINT_DOCREADY));
+                doc.UpdateAllViews(nullptr, CGmBoxHint(HINT_DOCREADY));
             }
         }
         operator bool&() { return retval; }
@@ -314,25 +280,26 @@ bool CGamDoc::OnOpenDocument(const wxString& lpszPathName)
 bool CGamDoc::OnSaveDocument(const wxString& pszPathName)
 {
     // Make sure tile edits are saved.
-    UpdateAllViews(NULL, HINT_FORCETILEUPDATE, NULL);
+    UpdateAllViews(NULL, CGmBoxHint(HINT_FORCETILEUPDATE));
     if (std::filesystem::exists(CB::string(pszPathName)))
     {
         CB::string szTmp = SetFileExt(pszPathName, "gb_");
         if (_access(szTmp, 0) != -1)        // Remove previous backup
         {
-            TRY
+            try
             {
-                CFile::Remove(szTmp);
+                std::filesystem::remove(szTmp);
             }
-            CATCH_ALL(e)
+            catch (std::exception& /*e*/)
             {
                 CB::string strErr = CB::string::Format(IDS_ERR_SAVE_DELETE_FAIL, szTmp);
-                AfxMessageBox(strErr);
+                wxMessageBox(strErr,
+                            CB::GetAppName(),
+                            wxOK | wxICON_EXCLAMATION);
                 return FALSE;
             }
-            END_CATCH_ALL
         }
-        CFile::Rename(pszPathName, szTmp);
+        std::filesystem::rename(CB::string(pszPathName), szTmp);
     }
     return wxDocument::OnSaveDocument(pszPathName);
 }
@@ -356,22 +323,7 @@ CGamDoc::~CGamDoc()
     m_bMajorRevIncd = FALSE;
     CColorPalette::CustomColorsClear(m_pCustomColors);
 
-    mfcDoc->CDocument::DeleteContents();
     wxDocument::DeleteContents();
-}
-
-// wxDocument
-// Called by OnSaveDocument and OnOpenDocument to implement standard
-// Save/Load behaviour. Re-implement in derived class for custom
-// behaviour.
-bool CGamDoc::DoSaveDocument(const wxString& file)
-{
-    return mfcDoc->OnSaveDocument(file);
-}
-
-bool CGamDoc::DoOpenDocument(const wxString& file)
-{
-    return mfcDoc->OnOpenDocument(file);
 }
 
 ///////////////////////////////////////////////////////////////////////
@@ -490,14 +442,17 @@ wxBrdEditView* CGamDoc::FindBoardEditorView(const CBoard& pBoard) const
 CB::string CGamDoc::GetGameElementString(GameElement gelem) const
 {
     CB::string str;
-    m_mapStrings.Lookup(gelem, str);
+    auto it = m_mapStrings.find(gelem);
+    if (it != m_mapStrings.end())
+    {
+        str = it->second;
+    }
     return str;
 }
 
 BOOL CGamDoc::HasGameElementString(GameElement gelem) const
 {
-    CB::string str;
-    return m_mapStrings.Lookup(gelem, str);
+    return m_mapStrings.contains(gelem);
 }
 
 ///////////////////////////////////////////////////////////////////////
@@ -596,7 +551,7 @@ BOOL CGamDoc::DoBoardPropertyDialog(CBoard& pBoard)
         }
         CGmBoxHint hint;
         hint.GetArgs<HINT_BOARDPROPCHANGE>().m_pBoard = &pBoard;
-        UpdateAllViews(NULL, HINT_BOARDPROPCHANGE, &hint);
+        UpdateAllViews(NULL, hint);
         return TRUE;
     }
     return FALSE;
@@ -626,17 +581,17 @@ TileID CGamDoc::CreateTileFromDib(const CDib& pDib, size_t nTSet)
 
 void CGamDoc::Serialize(CB::Archive& ar)
 {
-    ar.m_pDocument = &*mfcDoc;
+    wxASSERT(ar.m_pDocument == this);
     if (ar.IsStoring())
     {
         // File Header
         ar.Write(FILEGBXSIGNATURE, 4);
-        ar << (BYTE)fileGbxVerMajor;
-        ar << (BYTE)fileGbxVerMinor;
+        ar << (BYTE)fileGbxVerMajor();
+        ar << (BYTE)fileGbxVerMinor();
 
         // leave space for pointer to feature list at end of file
         uint64_t offsetOffsetFeatureTable = UINT64_MAX;
-        if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) >= NumVersion(5, 0))
         {
             offsetOffsetFeatureTable = ar.Tell();
             ar << uint64_t(0);
@@ -674,12 +629,12 @@ void CGamDoc::Serialize(CB::Archive& ar)
             }
             c_fileFeatures.Add(ftrImgBMPZlib);
         }
-        else if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) == NumVersion(4, 0)) {
+        else if (NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) == NumVersion(4, 0)) {
             c_fileFeatures = GetCBFile4Features();
         }
         else
         {
-            ASSERT(NumVersion(fileGmvVerMajor, fileGmvVerMinor) <= NumVersion(3, 90));
+            wxASSERT(NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) <= NumVersion(3, 90));
             c_fileFeatures = Features();
         }
 
@@ -725,7 +680,7 @@ void CGamDoc::Serialize(CB::Archive& ar)
         CColorPalette::CustomColorsSerialize(ar, m_pCustomColors);
 
         // serialize done, so write features now
-        if (NumVersion(fileGbxVerMajor, fileGbxVerMinor) >= NumVersion(5, 0))
+        if (NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) >= NumVersion(5, 0))
         {
             uint64_t offsetFeatureTable = ar.Tell();
             ar << c_fileFeatures;
@@ -771,7 +726,7 @@ void CGamDoc::Serialize(CB::Archive& ar)
                 {
                     wxASSERT(!"exception");
                     // report file too new
-                    verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor + 1);
+                    verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor() + 1);
                 }
             }
             else if (NumVersion(verMajor, verMinor) == NumVersion(4, 0))
@@ -785,14 +740,14 @@ void CGamDoc::Serialize(CB::Archive& ar)
             }
 
             if (NumVersion(verMajor, verMinor) >
-                NumVersion(fileGbxVerMajor, fileGbxVerMinor) &&
+                NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) &&
                 // file 3.90 is the same as 3.10
                 NumVersion(verMajor, verMinor) != NumVersion(3, 90))
             {
                 AfxMessageBox(IDS_ERR_GAMEBOXNEWER, MB_OK | MB_ICONEXCLAMATION);
                 AfxThrowArchiveException(CArchiveException::genericException);
             }
-            if (NumVersion(verMajor, verMinor) < NumVersion(fileGbxVerMajor, fileGbxVerMinor))
+            if (NumVersion(verMajor, verMinor) < NumVersion(fileGbxVerMajor(), fileGbxVerMinor()))
             {
                 if (AfxMessageBox(IDS_WARN_FILE_UPGRADE,
                     MB_OKCANCEL | MB_DEFBUTTON2 | MB_ICONWARNING) != IDOK)
@@ -801,7 +756,7 @@ void CGamDoc::Serialize(CB::Archive& ar)
                 }
             }
             SetLoadingVersionGuard setLoadingVersionGuard(NumVersion(verMajor, verMinor),
-                                                            NumVersion(fileGbxVerMajor, fileGbxVerMinor));
+                                                            NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
             SetFileFeaturesGuard setFileFeaturesGuard(ar, std::move(fileFeatures),
                                                             Features(GetCBFeatures()));
             ar >> bucket;           // Eat program version
@@ -884,22 +839,6 @@ void CGamDoc::Serialize(CB::Archive& ar)
         m_palTile = new CTilePalette(*this, GetMainFrame()->GetDockingTileWindow());
     }
 }
-
-/////////////////////////////////////////////////////////////////////////////
-// CGamDoc diagnostics
-
-#ifdef _DEBUG
-void CGamDoc::AssertValid() const
-{
-    mfcDoc->CDocument::AssertValid();
-}
-
-void CGamDoc::Dump(CDumpContext& dc) const
-{
-    mfcDoc->CDocument::Dump(dc);
-}
-
-#endif //_DEBUG
 
 /////////////////////////////////////////////////////////////////////////////
 // CGamDoc commands
@@ -992,7 +931,7 @@ void CGamDoc::OnEditCreateBoard()
 
         SetModifiedFlag();
 
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
     }
 }
 
@@ -1002,7 +941,7 @@ void CGamDoc::OnEditCreateTileGroup()
     if (dlg.ShowModal() == wxID_OK)
     {
         GetTileManager().CreateTileSet(dlg.m_strTSName);
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
         SetModifiedFlag();
     }
 }
@@ -1013,7 +952,7 @@ void CGamDoc::OnEditCreatePieceGroup()
     if (dlg.ShowModal() == wxID_OK)
     {
         GetPieceManager().CreatePieceSet(dlg.m_strName);
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
         SetModifiedFlag();
     }
 }
@@ -1024,7 +963,7 @@ void CGamDoc::OnEditCreateMarkGroup()
     if (dlg.ShowModal() == wxID_OK)
     {
         GetMarkManager().CreateMarkSet(dlg.m_strName);
-        UpdateAllViews(NULL, HINT_UPDATEPROJVIEW);
+        UpdateAllViews(NULL, CGmBoxHint(HINT_UPDATEPROJVIEW));
         SetModifiedFlag();
     }
 }
@@ -1086,95 +1025,4 @@ void CGamDoc::OnUpdateEnable(wxUpdateUIEvent& pCmdUI)
 void CGamDoc::OnExportGamebox(wxCommandEvent& /*event*/)
 {
     //TBD??? Formally used as experimental XML exporter.
-}
-
-// copied from MFC source, but changed to use CB::Archive
-// TODO:  replace this
-#define DELETE_EXCEPTION(e) do { if(e) { e->Delete(); } } while (0)
-BOOL CGamDocMfc::OnOpenDocument(LPCTSTR lpszPathName)
-{
-#ifdef _DEBUG
-    if (IsModified())
-        TRACE(traceAppMsg, 0, "Warning: OnOpenDocument replaces an unsaved document.\n");
-#endif
-
-    ENSURE(lpszPathName);
-
-    wxFFileInputStream pFile(lpszPathName);
-    if (!pFile.IsOk())
-    {
-        // wx reports error (asynchronously) automatically
-        return false;
-    }
-
-    DeleteContents();
-    SetModifiedFlag();  // dirty during de-serialize
-
-    CB::Archive loadArchive(pFile, CB::Archive::bNoFlushOnDelete);
-    loadArchive.m_pDocument = this;
-    loadArchive.m_bForceFlat = FALSE;
-    TRY
-    {
-        CWaitCursor wait;
-        if (pFile.GetLength() != 0)
-            wxDoc->Serialize(loadArchive);     // load me
-        loadArchive.Close();
-    }
-    CATCH_ALL(e)
-    {
-        DeleteContents();   // remove failed contents
-
-        TRY
-        {
-            ReportSaveLoadException(lpszPathName, e,
-                FALSE, AFX_IDP_FAILED_TO_OPEN_DOC);
-        }
-        END_TRY
-        DELETE_EXCEPTION(e);
-        return FALSE;
-    }
-    END_CATCH_ALL
-
-    SetModifiedFlag(FALSE);     // start off with unmodified
-
-    return TRUE;
-}
-
-BOOL CGamDocMfc::OnSaveDocument(LPCTSTR lpszPathName)
-{
-    ENSURE(lpszPathName);
-
-    CB::TempFFileOutputStream pFile(lpszPathName);
-
-    if (!pFile.IsOk())
-    {
-        // wx reports error (asynchronously) automatically
-        return false;
-    }
-
-    CB::Archive saveArchive(pFile, CB::Archive::bNoFlushOnDelete);
-    saveArchive.m_pDocument = this;
-    saveArchive.m_bForceFlat = FALSE;
-    TRY
-    {
-        CWaitCursor wait;
-        wxDoc->Serialize(saveArchive);     // save me
-        saveArchive.Close();
-    }
-    CATCH_ALL(e)
-    {
-        TRY
-        {
-            ReportSaveLoadException(lpszPathName, e,
-                TRUE, AFX_IDP_FAILED_TO_SAVE_DOC);
-        }
-        END_TRY
-        DELETE_EXCEPTION(e);
-        return FALSE;
-    }
-    END_CATCH_ALL
-
-    SetModifiedFlag(FALSE);     // back to unmodified
-
-    return TRUE;        // success
 }

@@ -78,8 +78,7 @@ BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& st
         return false;
     }
 
-    CB::Archive ar(file, CB::Archive::bNoFlushOnDelete);
-    ar.m_pDocument = pDoc;
+    CB::Archive ar(pDoc, file, CB::Archive::bNoFlushOnDelete);
     ar.m_bForceFlat = FALSE;
 
     wxBusyCursor busyCursor;
@@ -119,7 +118,7 @@ BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& st
             {
                 wxASSERT(!"exception");
                 // report file too new
-                verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor + 1);
+                verMajor = value_preserving_cast<BYTE>(fileGbxVerMajor() + 1);
             }
         }
         else if (NumVersion(verMajor, verMinor) == NumVersion(4, 0))
@@ -132,7 +131,7 @@ BOOL CGameBox::Load(CGamDoc& pDoc, const CB::string& pszPathName, CB::string& st
         }
 
         if (NumVersion(verMajor, verMinor) >
-            NumVersion(fileGbxVerMajor, fileGbxVerMinor) &&
+            NumVersion(fileGbxVerMajor(), fileGbxVerMinor()) &&
             // file 3.90 is the same as 3.10
             NumVersion(verMajor, verMinor) != NumVersion(3, 90))
         {

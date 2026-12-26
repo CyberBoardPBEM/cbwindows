@@ -121,7 +121,7 @@ void CPieceTable::PurgeUndefinedPieceIDs()
         {
             if (pPce->IsUsed())
             {
-                TRACE1("ERROR: Piece %zu was defined but had no Tile Images. "
+                CPP20_TRACE("ERROR: Piece {} was defined but had no Tile Images. "
                        "Piece removed from game!\n", i);
                 pYMgr.RemovePieceIDFromTraySets(static_cast<PieceID>(i));
                 OwnerPtr<CDrawObj> pObj = pPBMgr.RemoveObjectID(static_cast<ObjectID>(static_cast<PieceID>(i)));
@@ -625,26 +625,26 @@ void Piece::Serialize(CB::Archive& ar)
 ///////////////////////////////////////////////////////////////////////
 
 #ifdef _DEBUG
-void CPieceTable::DumpToTextFile(CFile& file) const
+void CPieceTable::DumpToTextFile(std::ostream& file) const
 {
-    static const CB::string szHead = "\r\nPiece Table\r\n-----------\r\n";
-    file.Write(szHead.a_str(), value_preserving_cast<UINT>(szHead.a_size()));
+    static const CB::string szHead = "\nPiece Table\n-----------\n";
+    file << szHead;
 
     for (size_t i = size_t(0); i < m_pPieceTbl.GetSize(); i++)
     {
         const Piece* pPce;
         const PieceDef* pDef;
         GetPieceDefinitionPair(static_cast<PieceID>(i), pPce, pDef);
-        CB::string szBfr = std::format(L"PieceID {:.5}: m_nSide={:02X}, m_nFacing={:3}\r\n",
+        CB::string szBfr = std::format(L"PieceID {:.5}: m_nSide={:02X}, m_nFacing={:3}\n",
             std::format(L"{:5}", i), pPce->m_nSide, pPce->m_nFacing);
-        file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+        file << szBfr;
         const std::vector<TileID>& tids = pDef->GetTIDs();
         for (size_t j = size_t(0); j < tids.size(); ++j)
         {
-            szBfr = std::format(L"\tm_tid[{:5}]={:5}\r\n",
+            szBfr = std::format(L"\tm_tid[{:5}]={:5}\n",
                     j,
                     tids[j]);
-            file.Write(szBfr.a_str(), value_preserving_cast<UINT>(szBfr.a_size()));
+            file << szBfr;
         }
     }
 }

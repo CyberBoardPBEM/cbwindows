@@ -493,7 +493,7 @@ void CBoard::Serialize(CB::Archive& ar)
         ar >> wTmp;
         if (wTmp != 0)
         {
-            CGamDoc& doc = CheckedDeref(CB::ToCGamDoc(ar.m_pDocument));
+            CGamDoc& doc = *ar.m_pDocument;
             m_pBrdAry = new CBoardArray(doc.GetTileManager());
             m_pBrdAry->Serialize(ar);
         }
@@ -603,7 +603,7 @@ void CBoardBase::Serialize(CB::Archive& ar)
     }
     else
     {
-        m_pTMgr = &CheckedDeref(CB::ToCGamDoc(ar.m_pDocument)).GetTileManager();
+        m_pTMgr = &ar.m_pDocument->GetTileManager();
         m_pBaseDwg = NULL;
         uint16_t wTmp;
         ar >> m_nSerialNum;

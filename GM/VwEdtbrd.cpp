@@ -217,10 +217,10 @@ void CBrdEditView::OnInitialUpdate()
     RecalcScrollLimits();
 }
 
-void CBrdEditView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
+void CBrdEditView::OnUpdate(wxView* pSender, const CGmBoxHint& pHint)
 {
-    uint16_t wHint = WIN_LOWORD(lHint);
-    if ((wHint == HINT_TILEMODIFIED && m_pBoard->IsTileInUse(static_cast<CGmBoxHint*>(pHint)->GetArgs<HINT_TILEMODIFIED>().m_tid)) ||
+    CGamDocHint wHint = pHint.GetHint();
+    if ((wHint == HINT_TILEMODIFIED && m_pBoard->IsTileInUse(pHint.GetArgs<HINT_TILEMODIFIED>().m_tid)) ||
         wHint == HINT_TILEDELETED || wHint == HINT_TILESETDELETED)
     {
         Refresh(FALSE);          // Do redraw
@@ -228,7 +228,7 @@ void CBrdEditView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
     }
     else if (wHint == HINT_BOARDDELETED)
     {
-        if (static_cast<CGmBoxHint*>(pHint)->GetArgs<HINT_BOARDDELETED>().m_pBoard == m_pBoard)
+        if (pHint.GetArgs<HINT_BOARDDELETED>().m_pBoard == m_pBoard)
         {
             // close this view
             /* can't delete now
@@ -238,7 +238,7 @@ void CBrdEditView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
     }
     else if (wHint == HINT_BOARDPROPCHANGE)
     {
-        if (static_cast<CGmBoxHint*>(pHint)->GetArgs<HINT_BOARDPROPCHANGE>().m_pBoard == m_pBoard)
+        if (pHint.GetArgs<HINT_BOARDPROPCHANGE>().m_pBoard == m_pBoard)
         {
             RecalcScrollLimits();
             Refresh(FALSE);
@@ -546,7 +546,7 @@ void CBrdEditView::OnViewGridLines(wxCommandEvent& event)
 
     CGmBoxHint hint;
     hint.GetArgs<HINT_BOARDPROPCHANGE>().m_pBoard = &*m_pBoard;
-    GetDocument().UpdateAllViews(&*view, CGmBoxHintWx(HINT_BOARDPROPCHANGE, &hint));
+    GetDocument().UpdateAllViews(&*view, hint);
 }
 
 void CBrdEditView::OnUpdateViewGridLines(wxUpdateUIEvent& pCmdUI)
@@ -2419,8 +2419,8 @@ void wxBrdEditView::OnUpdate(wxView* sender, wxObject* hint /*= nullptr*/)
 {
     CB::View::OnUpdate(sender, hint);
 
-    CGmBoxHintWx& hint2 = dynamic_cast<CGmBoxHintWx&>(CheckedDeref(hint));
-    GetWindow().OnUpdate(nullptr, hint2.hint, hint2.hintObj);
+    CGmBoxHintRef& hint2 = dynamic_cast<CGmBoxHintRef&>(CheckedDeref(hint));
+    GetWindow().OnUpdate(sender, hint2);
     // WARNING:  this might be deleted now!
 }
 

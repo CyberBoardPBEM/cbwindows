@@ -461,33 +461,45 @@ namespace CB
 
 // ensure MFC classes are no longer used
 #define CArchive ***poison***
+#define CArray ***poison***
 #define CBitmap ***poison***
 #define CBrush ***poison***
 #define CComboBox ***poison***
+#define CCommandLineInfo ***poison***
 #define CDataExchange ***poison***
 #define CDC ***poison***
 #define CDocTemplate ***poison***
+#define CDocument ***poison***
+#define CDWordArray ***poison***
+#define CFile ***poison***
 #define CFileDialog ***poison***
 #define CFont ***poison***
 #define CListBox ***poison***
+#define CMap ***poison***
+#define CMemFile ***poison***
 #define CMenu ***poison***
+#define CObject ***poison***
+#undef COLORREF
+#define COLORREF ***poison***
 #define CPen ***poison***
 #define CPoint ***poison***
 #define CRect ***poison***
 #define CSize ***poison***
 #define CTime ***poison***
+#define CView ***poison***
 #define CWnd ***poison***
+#define CWordArray ***poison***
 #define HCURSOR ***poison***
 #define HFONT ***poison***
 #define LOGFONT ***poison***
 #define LPLOGFONT ***poison***
 #define POINT ***poison***
+#define POSITION ***poison***
 #define RECT ***poison***
 #define SIZE ***poison***
 #define TEXTMETRIC ***poison***
-
-#undef COLORREF
-#define COLORREF ***poison***
+#undef TRACE
+#define TRACE ***poison***
 
 #undef FF_DONTCARE
 #define FF_DONTCARE ***poison***
@@ -1388,6 +1400,7 @@ namespace CB
     inline string operator+(string lhs, wchar_t rhs) = delete;
     inline CB::Archive& operator<<(CB::Archive& ar, const string& s) { s.Serialize(ar); return ar; }
     inline CB::Archive& operator>>(CB::Archive& ar, string& s) { s.Serialize(ar); return ar; }
+    inline std::ostream& operator<<(std::ostream& ar, const string& s) { return ar << s.a_str(); }
 
     using regex = std::basic_regex<string::value_type>;
     using cmatch = std::match_results<const string::value_type*>;
@@ -1447,10 +1460,11 @@ namespace CB
             bNoFlushOnDelete = CArchive::bNoFlushOnDelete,
         };
 
-        Archive(wxInputStream& pFile, unsigned nMode = 0);
-        Archive(wxOutputStream& pFile, unsigned nMode = 0);
+        Archive(CGamDoc& doc, wxInputStream& pFile, unsigned nMode = 0);
+        Archive(CGamDoc& doc, wxOutputStream& pFile, unsigned nMode = 0);
         ~Archive();
 
+        RefPtr<CGamDoc> m_pDocument;
         wxString GetFilePath() const;
         bool IsStoring() const { return !IsLoading(); }
         bool IsLoading() const { return mode & load; }
@@ -1485,7 +1499,10 @@ namespace CB
             load = CArchive::load,
         };
         const int mode;
+#pragma push_macro("CFile")
+#undef CFile
         OwnerPtr<CFile> mfcArchiveFile;
+#pragma pop_macro("CFile")
         CArchive mfcArchive;
         union
         {
@@ -1509,7 +1526,6 @@ namespace CB
         }
     public:
         decltype(mfcArchive.m_bForceFlat)& m_bForceFlat = mfcArchive.m_bForceFlat;
-        decltype(mfcArchive.m_pDocument)& m_pDocument = mfcArchive.m_pDocument;
     };
 #pragma pop_macro("CArchive")
 }
@@ -1738,6 +1754,22 @@ namespace CB
     }
 }
 
+namespace CB
+{
+    using WordArray = std::vector<uint16_t>;
+    using DWordArray = std::vector<uint32_t>;
+}
+
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> = true>
+CB::Archive& operator<<(CB::Archive& ar, const T& v);
+
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> = true>
+CB::Archive& operator>>(CB::Archive& ar, T& v);
+
 /////////////////////////////////////////////////////////////////////////////
 
 template<wchar_t PREFIX_, typename UNDERLYING_TYPE_, std::enable_if_t<std::is_integral_v<UNDERLYING_TYPE_> && std::is_unsigned_v<UNDERLYING_TYPE_>, bool> = true>
@@ -1805,11 +1837,11 @@ using XxxxID = XxxxID32<PREFIX>;
 
 // KLUDGE:  use OwnerPtr since CWordArray doesn't have move operators
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-const OwnerPtr<CWordArray> ToCWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
+const OwnerPtr<CB::WordArray> ToCWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
-    OwnerPtr<CWordArray> retval = MakeOwner<CWordArray>();
-    retval->SetSize(value_preserving_cast<INT_PTR>(v.size()));
-    for (INT_PTR i = 0 ; i < retval->GetSize() ; ++i)
+    OwnerPtr<CB::WordArray> retval = MakeOwner<CB::WordArray>();
+    retval->resize(v.size());
+    for (size_t i = size_t(0) ; i < retval->size() ; ++i)
     {
         XxxxIDExt<PREFIX, UNDERLYING_TYPE> id = v[value_preserving_cast<size_t>(i)];
         /* the invalid values are 0xffffffff,
@@ -1827,12 +1859,12 @@ const OwnerPtr<CWordArray> ToCWordArray(const std::vector<XxxxIDExt<PREFIX, UNDE
 }
 
 template<typename T>
-std::vector<T> ToVector(const CWordArray& a)
+std::vector<T> ToVector(const CB::WordArray& a)
 {
     static_assert(std::is_same_v<T, XxxxIDExt<T::PREFIX, typename T::UNDERLYING_TYPE>>, "requires XxxxIDExt<>");
     std::vector<T> retval;
-    retval.reserve(value_preserving_cast<size_t>(a.GetSize()));
-    for (INT_PTR i = 0 ; i < a.GetSize() ; ++i)
+    retval.reserve(a.size());
+    for (size_t i = size_t(0) ; i < a.size() ; ++i)
     {
         uint16_t id = a[i];
         // see ToCWordArray()
@@ -1850,11 +1882,11 @@ std::vector<T> ToVector(const CWordArray& a)
 
 // KLUDGE:  use OwnerPtr since CWordArray doesn't have move operators
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
-const OwnerPtr<CDWordArray> ToCDWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
+const OwnerPtr<CB::DWordArray> ToCDWordArray(const std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
-    OwnerPtr<CDWordArray> retval = MakeOwner<CDWordArray>();
-    retval->SetSize(value_preserving_cast<INT_PTR>(v.size()));
-    for (INT_PTR i = 0 ; i < retval->GetSize() ; ++i)
+    OwnerPtr<CB::DWordArray> retval = MakeOwner<CB::DWordArray>();
+    retval->resize(v.size());
+    for (size_t i = size_t(0) ; i < retval->size() ; ++i)
     {
         (*retval)[i] = value_preserving_cast<uint32_t>(static_cast<UNDERLYING_TYPE>(v[value_preserving_cast<size_t>(i)]));
     }
@@ -1862,12 +1894,12 @@ const OwnerPtr<CDWordArray> ToCDWordArray(const std::vector<XxxxIDExt<PREFIX, UN
 }
 
 template<typename T>
-std::vector<T> ToVector(const CDWordArray& a)
+std::vector<T> ToVector(const CB::DWordArray& a)
 {
     static_assert(std::is_same_v<T, XxxxIDExt<T::PREFIX, typename T::UNDERLYING_TYPE>>, "requires XxxxIDExt<>");
     std::vector<T> retval;
-    retval.reserve(value_preserving_cast<size_t>(a.GetSize()));
-    for (INT_PTR i = 0; i < a.GetSize(); ++i)
+    retval.reserve(a.size());
+    for (size_t i = size_t(0) ; i < a.size() ; ++i)
     {
         retval.push_back(static_cast<T>(a[i]));
     }
@@ -2414,6 +2446,28 @@ namespace CB
     };
 #endif
 
+    class Document : public wxDocument
+    {
+    // impersonate CDocument
+    public:
+        void SetModifiedFlag(BOOL b = TRUE) { Modify(b); }
+
+#ifdef _DEBUG
+        void AssertValid() const;
+        void Dump(CDumpContext& dc) const;
+#endif
+
+    protected:
+        // wxDocument
+        // Called by OnSaveDocument and OnOpenDocument to implement standard
+        // Save/Load behaviour. Re-implement in derived class for custom
+        // behaviour.
+        bool DoSaveDocument(const wxString& file) override;
+        bool DoOpenDocument(const wxString& file) override;
+
+        virtual void Serialize(CB::Archive& ar) = 0;
+    };
+
     /* wxView must be separate from wxWindow
         (see https://groups.google.com/g/wx-dev/c/xMK4zYT3FFQ/m/kR9JmczbBAAJ) */
     /* wx passes events to wxView, but, for historical reasons, all
@@ -2458,17 +2512,6 @@ namespace CB
         virtual const DocChildFrame& DoGetFrame() const;
         virtual const wxWindow& DoGetWindow() const = 0;
     };
-}
-
-// CGamDoc is currently a wxDoc in GM, CDoc in GP, so need workaround
-class CGamDoc;
-namespace CB
-{
-    const CGamDoc* ToCGamDoc(const CDocument* p);
-    inline CGamDoc* ToCGamDoc(CDocument* p)
-    {
-        return const_cast<CGamDoc*>(ToCGamDoc(static_cast<const CDocument*>(p)));
-    }
 }
 
 /* AfxGetApp() docs say it may return NULL during process
@@ -2688,93 +2731,6 @@ namespace CB
     void InflateAndNormalize(wxRect& rect, int dx, int dy);
 
     string GetFileExt(const wxFileDialog& dlg);
-}
-
-// use these to translate and relay MFC messages to a wx target
-namespace CB
-{
-    /* Derive from this (with multi-inheritance) to allow
-        converting from CView* to wxWindow* without needing
-        to know details of the types involved.
-        (See PalColor.cpp for an example) */
-    // Note that OnCmdMsgOverride<> already derives from this
-    class IGetEventHandler
-    {
-    public:
-        virtual wxEvtHandler& Get() = 0;
-        operator wxEvtHandler&() { return Get(); }
-        operator wxEvtHandler*() { return &Get(); }
-    };
-
-    /* wxCGpApp::TryAfter disables unhandled commands, so if
-        there are more handlers to be checked, set
-       MORE_HANDLERS to allow checking them */
-    BOOL RelayOnCmdMsg(wxEvtHandler& dest,
-                        UINT nID, int nCode, void* pExtra,
-                        AFX_CMDHANDLERINFO* pHandlerInfo,
-                        bool moreHandlers = false);
-
-    template<typename CCMDTARGET, bool MORE_HANDLERS = false>
-    class OnCmdMsgOverride : public CCMDTARGET,
-                                public IGetEventHandler
-    {
-    public:
-        BOOL OnCmdMsg(UINT nID, int nCode, void* pExtra,
-            AFX_CMDHANDLERINFO* pHandlerInfo) override
-        {
-            if (CCMDTARGET::OnCmdMsg(nID, nCode, pExtra, pHandlerInfo))
-            {
-                return true;
-            }
-            else
-            {
-                return RelayOnCmdMsg(*this,
-                                        nID,
-                                        nCode,
-                                        pExtra,
-                                        pHandlerInfo,
-                                        MORE_HANDLERS);
-            }
-        }
-    };
-}
-
-// use these to translate and relay wxEvtHandler events to an MFC target
-namespace CB
-{
-    /* Derive from this (with multi-inheritance) to allow
-        converting from wxEvtHandler* to CCmdTarget* without needing
-        to know details of the types involved.
-        (See VwBitedt.cpp for an example) */
-    // Note that ProcessEventOverride<> already derives from this
-    class IGetCmdTarget
-    {
-    public:
-        virtual CCmdTarget& Get() = 0;
-        operator CCmdTarget&() { return Get(); }
-        operator CCmdTarget*() { return &Get(); }
-    };
-
-    bool RelayProcessEvent(CCmdTarget& dest,
-                            wxEvent& event);
-
-    template<typename WXEVTHANDLER>
-    class ProcessEventOverride : public WXEVTHANDLER,
-                                    public IGetCmdTarget
-    {
-    public:
-        bool ProcessEvent(wxEvent& event) override
-        {
-            if (WXEVTHANDLER::ProcessEvent(event))
-            {
-                return true;
-            }
-            else
-            {
-                return RelayProcessEvent(*this, event);
-            }
-        }
-    };
 }
 
 namespace CB
@@ -3062,6 +3018,22 @@ namespace CB
 
     string ToString(const wxWindow& o);
 }
+
+template<typename CharT>
+struct std::formatter<CException, CharT> : private std::formatter<std::basic_string<CharT>, CharT>
+{
+private:
+    using BASE = formatter<std::basic_string<CharT>, CharT>;
+public:
+    using BASE::parse;
+
+    template<typename FormatContext>
+    FormatContext::iterator format(const CException& e, FormatContext& ctx) const
+    {
+        CB::string s = typeid(e).name();
+        return BASE::format(s, ctx);
+    }
+};
 
 template<typename CharT>
 struct std::formatter<wxStreamError, CharT> : private std::formatter<std::basic_string<CharT>, CharT>

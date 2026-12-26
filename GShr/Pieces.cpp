@@ -197,21 +197,25 @@ PieceID CPieceManager::CreatePiece(size_t nPSet, std::vector<TileID>&& tids)
 void CPieceManager::DeletePiece(PieceID pid, CGameElementStringMap* pMapStrings /* = NULL */,
     BOOL bFromSetAlso /* = TRUE */)
 {
-    ASSERT(m_pPieceTbl != NULL);
-    ASSERT(m_pPieceTbl.Valid(pid));
-    ASSERT(!m_pPieceTbl[pid].IsEmpty());
-    PieceDef* pDef = &m_pPieceTbl[pid];
+    wxASSERT(m_pPieceTbl != NULL);
+    wxASSERT(m_pPieceTbl.Valid(pid));
+    wxASSERT(!m_pPieceTbl[pid].IsEmpty());
+    PieceDef& pDef = m_pPieceTbl[pid];
 
     if (bFromSetAlso)
         RemovePieceIDFromPieceSets(pid);
 
-    pDef->SetEmpty();
+    const size_t sides = pDef.GetSides();
+    pDef.SetEmpty();
 
     // Also delete any associated piece strings
-    if (pMapStrings != NULL && !pMapStrings->IsEmpty())
-        pMapStrings->RemoveKey(MakePieceElement(pid, unsigned(0)));
-    if (pMapStrings != NULL && !pMapStrings->IsEmpty())
-        pMapStrings->RemoveKey(MakePieceElement(pid, unsigned(1)));
+    if (pMapStrings)
+    {
+        for (size_t i = size_t(0) ; i < sides ; ++i)
+        {
+            pMapStrings->erase(MakePieceElement(pid, value_preserving_cast<unsigned>(i)));
+        }
+    }
 }
 
 BOOL CPieceManager::IsPieceIDValid(PieceID pid) const

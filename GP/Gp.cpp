@@ -25,7 +25,6 @@
 #include    "stdafx.h"
 #include    "io.h"          // for _access()
 #include    "Gp.h"
-#include    "afxpriv.h"
 
 #include    "ResTbl.h"
 #include    "GdiTools.h"
@@ -176,10 +175,13 @@ CWinApp& CbGetApp()
 {
     return CGpApp::Get();
 }
+namespace {
+    const CWinApp& ensureAppCreatedDuringGlobalInit = CbGetApp();
+}
 
 bool wxCGpApp::OnInit()
 {
-    // handling cmd line w/ MFC, so skip wxCmdLineParser
+    // skip wxCmdLineParser since it doesn't fit our code well
 
     wxXmlResource::Get()->InitAllHandlers();
     wxCHECK(wxXmlResource::Get()->LoadFile(wxStandardPaths::Get().GetDataDir() + "/CBPlay.xrc"), false);
@@ -217,6 +219,17 @@ bool wxCGpApp::OnInit()
     CMainFrame& pMainFrame = *new CMainFrame;
     wxTheApp->SetTopWindow(&pMainFrame);
     pMainFrame.Show();
+
+    // open files on command line, but not the executable
+    for (size_t i = size_t(1) ; i < value_preserving_cast<size_t>(wxTheApp->argc) ; ++i)
+    {
+        std::string param = CB::string(wxTheApp->argv[i]).a_str();
+        if (std::filesystem::exists(param))
+        {
+            wxDocManager& docMgr = CheckedDeref(wxDocManager::GetDocumentManager());
+            docMgr.CreateDocument(wxTheApp->argv[i], wxDOC_SILENT);
+        }
+    }
 
     return true;
 }
@@ -389,6 +402,7 @@ BOOL CGpApp::InitInstance()
     DeletePrintKeys(szGame);
     DeletePrintKeys(szScenario);
 
+#if 0
     // Parse command line for standard shell commands, DDE, file open
     CCommandLineInfo cmdInfo;
     ParseCommandLine(cmdInfo);
@@ -407,6 +421,7 @@ BOOL CGpApp::InitInstance()
     // Dispatch commands specified on the command line
     if (!ProcessShellCommand(cmdInfo))
         return FALSE;
+#endif
 
     return TRUE;
 }
@@ -644,13 +659,6 @@ void CGpApp::Delay(int nMilliSecs, BOOL* pbBailOut /* = NULL */)
     }
 }
 
-//////////////////////////////////////////////////////////////////////////////
-
-CDocument* CGpApp::GetCurrentDocument()
-{
-    return GetMainFrame()->GetCurrentDocument();
-}
-
 /////////////////////////////////////////////////////////////////////////////
 // CAboutDlg dialog used for App About
 
@@ -718,10 +726,10 @@ static const CB::string szGenDate = __DATE__;
 bool CAboutDlg::TransferDataToWindow()
 {
     SetupVersion(*m_staticProgVer, progVerMajor, progVerMinor, IDP_PROGVER);
-    SetupVersion(*m_staticGBXVer, fileGbxVerMajor, fileGbxVerMinor, IDP_GBXVER);
-    SetupVersion(*m_staticGSNVer, fileGsnVerMajor, fileGsnVerMinor, IDP_GSNVER);
-    SetupVersion(*m_staticGAMVer, fileGamVerMajor, fileGamVerMinor, IDP_GAMVER);
-    SetupVersion(*m_staticGMVVer, fileGmvVerMajor, fileGmvVerMinor, IDP_GMVVER);
+    SetupVersion(*m_staticGBXVer, fileGbxVerMajor(), fileGbxVerMinor(), IDP_GBXVER);
+    SetupVersion(*m_staticGSNVer, fileGsnVerMajor(), fileGsnVerMinor(), IDP_GSNVER);
+    SetupVersion(*m_staticGAMVer, fileGamVerMajor(), fileGamVerMinor(), IDP_GAMVER);
+    SetupVersion(*m_staticGMVVer, fileGmvVerMajor(), fileGmvVerMinor(), IDP_GMVVER);
 #ifdef _DEBUG
     m_staticGenDate->SetLabel(szGenDate);
 #else

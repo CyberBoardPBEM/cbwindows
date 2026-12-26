@@ -227,42 +227,38 @@ inline const Feature ftrCRollState("CRollState");
 inline int GetSaveFileVersion()
 {
     static const int retval = [] {
-        struct FileFlagParser : public CCommandLineInfo
+        int version = NumVersion(5, 0);
+        for (size_t i = size_t(0) ; i < value_preserving_cast<size_t>(wxTheApp->argc) ; ++i)
         {
-            int version = NumVersion(5, 0);
-            virtual void ParseParam(const CB::string::value_type* pszParam, BOOL bFlag, BOOL bLast) override
+            // allow either Unix - or Windows / prefix
+            static const std::regex re(R"([-/]filever:([[:digit:]]+)\.([[:digit:]]+))");
+            std::string param = CB::string(wxTheApp->argv[i]).a_str();
+            std::smatch m;
+            if (std::regex_match(param, m, re))
             {
-                static const std::regex re(R"(filever:([[:digit:]]+)\.([[:digit:]]+))");
-                std::string param = CB::string(pszParam).a_str();
-                std::smatch m;
-                if (bFlag && std::regex_match(param, m, re))
-                {
-                    version = NumVersion(stoi(m[1]), stoi(m[2]));
-                }
+                version = NumVersion(stoi(m[1]), stoi(m[2]));
             }
-        };
-        FileFlagParser ffp;
-        CbGetApp().ParseCommandLine(ffp);
-        return ffp.version;
+        }
+        return version;
     }();
     return retval;
 }
 
 // File versions
-const int fileGbxVerMajor = VersionMajor(GetSaveFileVersion());      // Current GBOX file version supported
-const int fileGbxVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGbxVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GBOX file version supported
+inline int fileGbxVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGtlVerMajor = VersionMajor(GetSaveFileVersion());      // Current GTLB file version supported
-const int fileGtlVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGtlVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GTLB file version supported
+inline int fileGtlVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGsnVerMajor = VersionMajor(GetSaveFileVersion());      // Current GSCN file version supported
-const int fileGsnVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGsnVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GSCN file version supported
+inline int fileGsnVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGamVerMajor = VersionMajor(GetSaveFileVersion());      // Current GAME file version supported
-const int fileGamVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGamVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GAME file version supported
+inline int fileGamVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
-const int fileGmvVerMajor = VersionMajor(GetSaveFileVersion());      // Current GMOV file version supported
-const int fileGmvVerMinor = VersionMinor(GetSaveFileVersion());
+inline int fileGmvVerMajor() { return VersionMajor(GetSaveFileVersion()); }      // Current GMOV file version supported
+inline int fileGmvVerMinor() { return VersionMinor(GetSaveFileVersion()); }
 
 #define FILEGBXSIGNATURE    "GBOX"  // File signature for game boxes
 #define FILEGTLSIGNATURE    "GTLB"  // File signature for tile library files
@@ -302,7 +298,7 @@ namespace CB
     inline int GetVersion(const CB::Archive& ar)
     {
         return ar.IsStoring() ?
-                    NumVersion(fileGbxVerMajor, fileGbxVerMinor)
+                    NumVersion(fileGbxVerMajor(), fileGbxVerMinor())
                 :
                     GetLoadingVersion();
     }
@@ -456,24 +452,20 @@ public:
 inline const Features& GetCBForcedFeatures()
 {
     static const Features features = [] {
-        struct FileFlagParser : public CCommandLineInfo
+        Features features;
+        for (size_t i = size_t(0); i < value_preserving_cast<size_t>(wxTheApp->argc); ++i)
         {
-            Features features;
-            virtual void ParseParam(const CB::string::value_type* pszParam, BOOL bFlag, BOOL bLast) override
+            // allow either Unix - or Windows / prefix
+            static const std::regex re(R"([-/]filever:force-(.+))", std::regex_constants::icase);
+            std::string param = CB::string(wxTheApp->argv[i]).a_str();
+            std::smatch m;
+            if (std::regex_match(param, m, re))
             {
-                static const std::regex re(R"(filever:force-(.+))", std::regex_constants::icase);
-                std::string param = CB::string(pszParam).a_str();
-                std::smatch m;
-                if (bFlag && std::regex_match(param, m, re))
-                {
-                    features.Add(Feature(m[1]));
-                }
+                features.Add(Feature(m[1]));
             }
-        };
-        FileFlagParser ffp;
-        CbGetApp().ParseCommandLine(ffp);
-        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), ffp.features);
-        return ffp.features;
+        }
+        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), features);
+        return features;
     }();
     return features;
 }
@@ -496,43 +488,39 @@ inline const Features& GetCBFile4Features()
 inline const Features& GetCBFeatures()
 {
     static const Features features = [] {
-        struct FileFlagParser : public CCommandLineInfo
+        Features features;
+        if (GetSaveFileVersion() >= NumVersion(4, 0))
         {
-            Features features;
-            virtual void ParseParam(const CB::string::value_type* pszParam, BOOL bFlag, BOOL bLast) override
+            features = GetCBFile4Features();
+            if (GetSaveFileVersion() >= NumVersion(5, 0))
             {
-                static const std::regex re(R"(filever:no-(.+))", std::regex_constants::icase);
-                std::string param = CB::string(pszParam).a_str();
+                features.Add(ftrImgBMPZlib);
+                features.Add(ftrAuiLayout);
+            }
+            for (size_t i = size_t(0); i < value_preserving_cast<size_t>(wxTheApp->argc); ++i)
+            {
+                // allow either Unix - or Windows / prefix
+                static const std::regex re(R"([-/]filever:no-(.+))", std::regex_constants::icase);
+                std::string param = CB::string(wxTheApp->argv[i]).a_str();
                 std::smatch m;
-                if (bFlag && std::regex_match(param, m, re))
+                if (std::regex_match(param, m, re))
                 {
                     Feature f(m[1]);
                     features.Remove(f);
                 }
             }
-        };
-        FileFlagParser ffp;
-        if (GetSaveFileVersion() >= NumVersion(4, 0))
-        {
-            ffp.features = GetCBFile4Features();
-            if (GetSaveFileVersion() >= NumVersion(5, 0))
-            {
-                ffp.features.Add(ftrImgBMPZlib);
-                ffp.features.Add(ftrAuiLayout);
-            }
-            CbGetApp().ParseCommandLine(ffp);
         }
         const Features& forced = GetCBForcedFeatures();
         for (const Feature& f : forced)
         {
-            if (!ffp.features.Check(f))
+            if (!features.Check(f))
             {
-                ASSERT(!"conflicting feature settings");
+                wxASSERT(!"conflicting feature settings");
                 AfxThrowInvalidArgException();
             }
         }
-        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), ffp.features);
-        return ffp.features;
+        CPP20_TRACE(L"{}:  {}\n", CB::string(__func__), features);
+        return features;
     }();
     return features;
 }
@@ -606,9 +594,9 @@ namespace CB { namespace Impl
         static_assert(std::is_same_v<T, XxxxIDExt<T::PREFIX, typename T::UNDERLYING_TYPE>>, "requires XxxxIDExt");
         /* if .gbx/.gsn/.gam/.gmv versions become unequal,
             the version logic here will need to rebuilt */
-        ASSERT(NumVersion(fileGsnVerMajor, fileGsnVerMinor) == NumVersion(fileGbxVerMajor, fileGbxVerMinor));
-        ASSERT(NumVersion(fileGamVerMajor, fileGamVerMinor) == NumVersion(fileGbxVerMajor, fileGbxVerMinor));
-        ASSERT(NumVersion(fileGmvVerMajor, fileGmvVerMinor) == NumVersion(fileGbxVerMajor, fileGbxVerMinor));
+        wxASSERT(NumVersion(fileGsnVerMajor(), fileGsnVerMinor()) == NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
+        wxASSERT(NumVersion(fileGamVerMajor(), fileGamVerMinor()) == NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
+        wxASSERT(NumVersion(fileGmvVerMajor(), fileGmvVerMinor()) == NumVersion(fileGbxVerMajor(), fileGbxVerMinor()));
         if (!CB::GetFeatures(ar).Check(ftrId32Bit))
         {
             return sizeof(XxxxID16<T::PREFIX>::UNDERLYING_TYPE);
@@ -697,16 +685,6 @@ CB::Archive& operator<<(CB::Archive& ar, const std::vector<XxxxIDExt<PREFIX, UND
     }
 }
 
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> = true>
-CB::Archive& operator<<(CB::Archive& ar, const T& v);
-
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> = true>
-CB::Archive& operator>>(CB::Archive& ar, T& v);
-
 template<wchar_t PREFIX, typename UNDERLYING_TYPE>
 CB::Archive& operator>>(CB::Archive& ar, std::vector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>& v)
 {
@@ -719,14 +697,14 @@ CB::Archive& operator>>(CB::Archive& ar, std::vector<XxxxIDExt<PREFIX, UNDERLYIN
     {
         case 2: {
             // CB3.1 file format uses MFC CWordArray
-            CWordArray temp;
+            CB::WordArray temp;
             ar >> temp;
             v = ToVector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>(temp);
             return ar;
         }
         case 4: {
             // CB3.1 file format uses MFC CWordArray
-            CDWordArray temp;
+            CB::DWordArray temp;
             ar >> temp;
             v = ToVector<XxxxIDExt<PREFIX, UNDERLYING_TYPE>>(temp);
             return ar;
@@ -945,26 +923,26 @@ inline CB::Archive& operator>>(CB::Archive& ar, wxDateTime& dt)
     return ar;
 }
 
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> /*= true*/>
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> /*= true*/>
 inline CB::Archive& operator<<(CB::Archive& ar, const T& v)
 {
-    CB::WriteCount(ar, value_preserving_cast<size_t>(v.GetSize()));
-    intptr_t expected = v.GetSize()*int(sizeof(v[0]));
-    ar.Write(v.GetData(), value_preserving_cast<unsigned>(expected));
+    CB::WriteCount(ar, v.size());
+    size_t expected = v.size()*sizeof(v[size_t(0)]);
+    ar.Write(v.data(), expected);
     return ar;
 }
 
-template<typename T, std::enable_if_t<std::is_same_v<T, CWordArray> ||
-                                        std::is_same_v<T, CDWordArray> ||
-                                        std::is_same_v<T, CArray<int, int>>, bool> /*= true*/>
+template<typename T, std::enable_if_t<std::is_same_v<T, CB::WordArray> ||
+                                        std::is_same_v<T, CB::DWordArray> ||
+                                        std::is_same_v<T, std::vector<int>>, bool> /*= true*/>
 inline CB::Archive& operator>>(CB::Archive& ar, T& v)
 {
     size_t size = CB::ReadCount(ar);
-    v.SetSize(value_preserving_cast<intptr_t>(size));
-    size_t expected = size*sizeof(v[0]);
-    size_t actual = ar.Read(v.GetData(), expected);
+    v.resize(size);
+    size_t expected = size*sizeof(v[size_t(0)]);
+    size_t actual = ar.Read(v.data(), expected);
     if (actual != expected)
     {
         AfxThrowArchiveException(CArchiveException::endOfFile, ar.GetFilePath());

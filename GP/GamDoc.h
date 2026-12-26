@@ -85,7 +85,6 @@ class CGsnProjView;
 class CSendMsgDialog;
 class CMarkerPalette;
 class CTrayPalette;
-class CGamDocMfc;
 
 class CModelessDialogCleaner
 {
@@ -119,27 +118,17 @@ enum EGamDocHint
     HINT_INVALID =                  -1,     // uninitialized Args
 };
 
-/*  KLUDGE:  CDocument::UpdateAllViews expects a CObject*, but
+/*  KLUDGE:  wxDocument::UpdateAllViews expects a wxObject*, but
     temporary objects are effectively const.  There are places
     where it's natural to use a temporary CGamDocHint, so
     CGamDocHint uses this adapter to make itself effectively
-    const while still exposing a non-const CObject*. */
+    const while still exposing a non-const wxObject*. */
 class CGamDocHint;
 class CGamDocHintRef : public wxObject
 {
 public:
     CGamDocHintRef(const CGamDocHint& h) : hint(h) {}
     operator const CGamDocHint&() { return hint; }
-private:
-    const CGamDocHint& hint;
-};
-
-// TEMP:  for forward to CDoc because we don't use wxView yet
-class CGamDocHintRefMfc : public CObject
-{
-public:
-    CGamDocHintRefMfc(const CGamDocHint& h) : hint(h) {}
-    operator const CGamDocHint& () { return hint; }
 private:
     const CGamDocHint& hint;
 };
@@ -309,16 +298,9 @@ public:
 
 ////////////////////////////////////////////////////////////////
 
-class CGamDoc : public wxDocument
+class CGamDoc : public CB::Document
 {
     wxDECLARE_DYNAMIC_CLASS(CGamDoc);
-// impersonate CDocument
-public:
-    operator const CGamDocMfc&() const { return *mfcDoc; }
-    operator CGamDocMfc&() { return *mfcDoc; }
-    operator const CGamDocMfc*() const { return &*mfcDoc; }
-    operator CGamDocMfc*() { return &*mfcDoc; }
-    void SetModifiedFlag(BOOL b = TRUE) { Modify(b); }
 
 protected: // create from serialization only
     CGamDoc();
@@ -419,7 +401,9 @@ public:
     CB::View& FindProjectOrScenarioView() const;
     CPlayBoardView* FindPBoardView(const CPlayBoard& pPBoard) const;
     CPlayBoardView* MakeSurePBoardVisible(CPlayBoard& pPBoard);
+#if 0
     void GetDocumentFrameList(std::vector<CB::not_null<CFrameWnd*>>& tblFrames) const;
+#endif
 
     BOOL IsWindowStateAvailable() const { return m_pWinState != NULL; }
     void RestoreWindowState();
@@ -662,10 +646,6 @@ public:
 
     uint32_t    m_nSeedCarryOver;   // Current rand() seed
 
-    // File object for the currently open Game document.
-    // (This object isn't used for scenarios.)
-    CFile       m_file;
-
     BOOL        m_bScenario;    // TRUE if this doc is a scenario
 
     // These are used to match a Game or Scenario to a GameBox
@@ -709,7 +689,6 @@ public:
     std::vector<CB::string> m_astrMsgHist; // Current message history
 
     size_t      m_nCurMove;     // Index of current move (Invalid_v<size_t> is at end)
-    POSITION    m_posCurMove;   // Shadow of m_nCurMove. (NOSAVE)
     size_t      m_nFirstMove;   // Index of first move record (usually 0 or 1)
     size_t      m_nCurHist;     // History being viewed if state is "hist"
     BOOL        m_bStepToNextHist; // If TRUE, step to next history record
@@ -783,11 +762,7 @@ public:
     bool OnCloseDocument() override;
 #endif
     // Serialization support...
-    void Serialize(CB::Archive& ar);   // Overridden for document I/O
-#ifdef _DEBUG
-    void AssertValid() const;
-    void Dump(CDumpContext& dc) const;
-#endif
+    void Serialize(CB::Archive& ar) override;   // Overridden for document I/O
 
 protected:
 #if 0
@@ -800,13 +775,6 @@ protected:
     bool OnSaveDocument(const wxString& pszPathName) override;
     bool OnOpenDocument(const wxString& pszPathName) override;
     bool DeleteContents() override;
-
-    // wxDocument
-    // Called by OnSaveDocument and OnOpenDocument to implement standard
-    // Save/Load behaviour. Re-implement in derived class for custom
-    // behaviour.
-    bool DoSaveDocument(const wxString& file) override;
-    bool DoOpenDocument(const wxString& file) override;
 #endif
 
     BOOL DoSaveGameFile(const CB::string& pszFileName);
@@ -933,72 +901,7 @@ protected:
 #endif
     void OnUpdateEnable(wxUpdateUIEvent& pCmdUI);
     wxDECLARE_EVENT_TABLE();
-
-private:
-    OwnerPtr<CGamDocMfc> mfcDoc;
-
-    friend CGamDocMfc;
 };
-
-class CGamDocMfc : public CB::OnCmdMsgOverride<CDocument, true>
-{
-    DECLARE_DYNAMIC(CGamDocMfc)
-public:
-    operator const CGamDoc&() const { return *wxDoc; }
-    operator CGamDoc&() { return *wxDoc; }
-    operator const CGamDoc*() const { return &*wxDoc; }
-    operator CGamDoc*() { return &*wxDoc; }
-    operator RefPtr<CGamDoc>() { return &*wxDoc; }
-
-private:
-    CGamDocMfc(CGamDoc& wd) : wxDoc(&wd) {}
-public:
-    ~CGamDocMfc() override = default;
-
-public:
-    // Forced override of this (note not virtual)
-    void UpdateAllViews(CView* pSender, LPARAM lHint = 0L,
-        CObject* pHint = NULL) { wxASSERT(!"Do not use!  (use CGamDoc)"); }
-
-#ifdef _DEBUG
-    virtual void AssertValid() const override
-        { wxDoc->AssertValid(); }
-    virtual void Dump(CDumpContext& dc) const override
-        { wxDoc->Dump(dc); }
-#endif
-
-    BOOL IsModified() override
-        { return wxDoc->IsModified(); }
-    void SetModifiedFlag(BOOL bModified = TRUE) override
-        { wxDoc->SetModifiedFlag(bModified); }
-
-protected:
-    BOOL OnNewDocument() override { return wxDoc->OnNewDocument(); }
-    BOOL OnOpenDocument(LPCTSTR lpszPathName) override;
-    BOOL OnSaveDocument(LPCTSTR pszPathName) override;
-    void DeleteContents() override { CB_VERIFY(wxDoc->DeleteContents()); }
-
-private:
-    // IGetEvtHandler
-    wxEvtHandler& Get() override
-    {
-        return *wxDoc;
-    }
-
-    RefPtr<CGamDoc> wxDoc;
-
-    typedef CB::OnCmdMsgOverride<CDocument, true> BASE;
-    friend CGamDoc;
-};
-
-inline const CGamDoc* CB::ToCGamDoc(const CDocument* p)
-{
-    if (!p)
-    {
-        return nullptr;
-    }
-    return dynamic_cast<const CGamDocMfc&>(*p);
-}
 
 /////////////////////////////////////////////////////////////////////////////
 
