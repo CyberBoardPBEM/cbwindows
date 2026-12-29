@@ -313,7 +313,7 @@ bool CGamDoc::OnOpenDocument(const wxString& pszPathName)
         // tampered with.
         if (m_pPlayerMgr != NULL && !VerifyCurrentPlayerMask())
         {
-            wxMessageBox(CB::string(IDS_ERR_PLAYER_TAMPER),
+            wxMessageBox(CB::string::LoadString(IDS_ERR_PLAYER_TAMPER),
                             CB::GetAppName(),
                             wxOK | wxICON_STOP);
             bRet = FALSE;
