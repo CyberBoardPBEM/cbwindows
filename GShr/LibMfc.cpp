@@ -334,6 +334,10 @@ void CB::string::Serialize(CB::Archive& ar)
     {
         AfxThrowArchiveException(CArchiveException::genericException);
     }
+    /* I would like to store strings in memory with line breaks
+        as \n, but to preserve hash value compatibility for
+        existing files, the string must be kept in memory
+        exactly as it was in the file. */
 #endif
 }
 
